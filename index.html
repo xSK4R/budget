@@ -461,7 +461,7 @@ function convInfo() {
   $('rate').placeholder = `Нет курса. Сколько ${S.base} за 1 ${selCur}?`;
   if (!rate) return { ok: false, base: 0, text: '' };
   const base = a / rate;
-  return { ok: true, base, text: a ? `≈ ${money(base)} · курс 1 ${selCur} = ${num(1 / rate, 4)} ${sym(S.base)}` : '' };
+return { ok: true, base, text: a ? `≈ ${money(base)} · курс 1 ${selCur} = ${(1 / rate).toLocaleString('ru-RU', { maximumSignificantDigits: 4 })} ${sym(S.base)}` : '' };
 }
 
 function updateSave() {
