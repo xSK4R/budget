@@ -1,0 +1,603 @@
+<!DOCTYPE html> 
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Мои траты</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #fff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --text: var(--tg-theme-text-color, #000);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #fff);
+    --danger: #e5484d;
+    --ok: #2f9e5a;
+    --warn: #e09b1a;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font: 15px/1.35 -apple-system, system-ui, Roboto, sans-serif; background: var(--bg2); color: var(--text); padding-bottom: 100px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .card { background: var(--bg); border-radius: 14px; margin: 10px; padding: 14px; }
+  h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--hint); text-transform: uppercase; letter-spacing: .03em; }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; }
+  .head b { font-size: 20px; }
+  .mode { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; margin: 10px 10px 0; }
+  .mode button { flex: 1; border: none; background: none; padding: 9px; border-radius: 8px; font-size: 15px; }
+  .mode button.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .sheet .mode { background: var(--bg2); margin: 0 0 12px; }
+  .demo { background: #fff4d6; color: #7a5a00; font-size: 13px; padding: 8px 12px; border-radius: 10px; margin: 10px 10px 0; }
+  .sync { color: var(--hint); font-size: 12px; text-align: center; margin-top: 4px; min-height: 16px; }
+  .icon-btn { border: none; background: var(--bg); width: 36px; height: 36px; border-radius: 18px; font-size: 18px; }
+  input, select { width: 100%; border: none; outline: none; background: var(--bg2); color: var(--text); border-radius: 10px; padding: 12px; font-size: 16px; font-family: inherit; }
+  .sub { color: var(--hint); font-size: 13px; }
+  .bar { height: 6px; background: var(--bg2); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .bar i.over { background: var(--danger); }
+
+  /* бюджет */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .tile { background: var(--bg2); border-radius: 10px; padding: 9px 10px; }
+  .tile .v { font-weight: 700; font-size: 16px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .v.neg { color: var(--danger); }
+  .tile .s { color: var(--hint); font-size: 11px; margin-top: 2px; }
+  .budget-empty { display: flex; justify-content: space-between; align-items: center; }
+  .link { border: none; background: none; color: var(--accent); font-weight: 600; padding: 0; }
+
+  /* аналитика */
+  .tabs { display: flex; background: var(--bg2); border-radius: 10px; padding: 3px; }
+  .tab { flex: 1; border: none; background: none; padding: 8px; border-radius: 8px; font-size: 14px; }
+  .tab.on { background: var(--bg); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .total { font-size: 30px; font-weight: 700; margin: 14px 0 2px; }
+  .delta-up { color: var(--danger); } .delta-down { color: var(--ok); }
+  .tips { margin: 12px 0 0; padding: 0; list-style: none; }
+  .tips li { background: var(--bg2); border-radius: 10px; padding: 9px 11px; margin-top: 6px; font-size: 14px; display: flex; gap: 8px; }
+  .cat { margin-top: 12px; }
+  .cat-top { display: flex; justify-content: space-between; font-size: 14px; gap: 8px; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--bg2); }
+  .item:first-of-type { border-top: none; }
+  .item .em { font-size: 22px; width: 28px; text-align: center; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .c { color: var(--hint); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .sum { font-weight: 600; white-space: nowrap; text-align: right; }
+  .item .sum small { display: block; font-weight: 400; color: var(--hint); font-size: 12px; }
+  .del { border: none; background: none; color: var(--hint); font-size: 18px; padding: 4px 6px; }
+  .day { color: var(--hint); font-size: 12px; margin-top: 12px; }
+  .empty { color: var(--hint); text-align: center; padding: 18px 0; }
+  .credit { text-align: center; font-size: 11px; color: var(--hint); margin: 6px 0 0; }
+  .credit a { color: var(--hint); }
+
+  /* кнопка плюс */
+  .fab { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); width: 64px; height: 64px; border-radius: 32px; border: none; background: var(--accent); color: var(--accent-text); font-size: 36px; line-height: 64px; box-shadow: 0 6px 18px rgba(0,0,0,.25); z-index: 5; }
+
+  /* шторка */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; }
+  .overlay[hidden] { display: none; }
+  .sheet { background: var(--bg); width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 14px 14px 24px; animation: up .18s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: .5; } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .sheet-head b { font-size: 17px; }
+  .amount-row { display: flex; gap: 8px; align-items: stretch; }
+  #amount { font-size: 30px; font-weight: 700; text-align: center; flex: 1; }
+  .conv { text-align: center; color: var(--hint); font-size: 13px; min-height: 18px; margin-top: 6px; }
+  .label { color: var(--hint); font-size: 12px; margin: 12px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: none; background: var(--bg2); padding: 8px 12px; border-radius: 18px; font-size: 14px; }
+  .chip.on { background: var(--accent); color: var(--accent-text); }
+  .chip.dashed { background: none; border: 1.5px dashed var(--hint); color: var(--hint); }
+  .btn { width: 100%; border: none; border-radius: 10px; padding: 14px; font-size: 16px; font-weight: 600; background: var(--accent); color: var(--accent-text); margin-top: 14px; }
+  .btn:disabled { opacity: .45; }
+  .row2 { display: flex; gap: 8px; margin-top: 8px; }
+  .row2 > * { flex: 1; }
+
+  .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: rgba(0,0,0,.82); color: #fff; padding: 9px 16px; border-radius: 18px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  #loading { text-align: center; color: var(--hint); padding: 40px; }
+</style>
+</head>
+<body>
+<div id="loading">Загружаю…</div>
+<div id="app" hidden>
+  <div class="head"><b>Мои траты</b><button class="icon-btn" id="open-settings" title="Настройки">⚙️</button></div>
+  <div class="demo" id="demo" hidden>Демо-режим: таблица не подключена, данные хранятся только в этом браузере. Как подключить, смотри README.</div>
+  <div class="mode" id="mode"><button data-m="personal" class="on">Личное</button><button data-m="work">Работа</button></div>
+  <div class="sync" id="sync"></div>
+
+  <div class="card" id="budget"></div>
+
+  <div class="card">
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-p="day">День</button>
+      <button class="tab" data-p="week">Неделя</button>
+      <button class="tab" data-p="month">Месяц</button>
+    </div>
+    <div class="total" id="total"></div>
+    <div class="sub" id="period"></div>
+    <ul class="tips" id="tips"></ul>
+    <div id="bycat"></div>
+  </div>
+
+  <div class="card">
+    <h2>Записи</h2>
+    <div id="list"></div>
+  </div>
+  <p class="credit"><span id="sheet-link"></span>Курсы валют: <a href="https://www.exchangerate-api.com" target="_blank">Rates By Exchange Rate API</a></p>
+</div>
+
+<button class="fab" id="fab" hidden>+</button>
+
+<!-- Шторка добавления -->
+<div class="overlay" id="add-sheet" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><b>Новая трата</b><button class="icon-btn" data-close>✕</button></div>
+    <div class="mode" id="add-mode"><button data-m="personal">Личное</button><button data-m="work">Работа</button></div>
+    <div class="amount-row">
+      <input id="amount" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+    </div>
+    <div class="conv" id="conv"></div>
+    <div class="row2" id="manual-rate" hidden><input id="rate" type="text" inputmode="decimal" placeholder=""></div>
+
+    <div class="label">Валюта</div>
+    <div class="chips" id="curs"></div>
+    <select id="cur-more" hidden></select>
+
+    <div class="label">Категория</div>
+    <div class="chips" id="cats"></div>
+    <div class="row2" id="newcat-row" hidden><input id="newcat" type="text" placeholder="Своя категория и Enter" maxlength="30" enterkeyhint="done"></div>
+
+    <div class="label">Комментарий</div>
+    <input id="comment" type="text" placeholder="необязательно" maxlength="100">
+    <button class="btn" id="save" disabled>Сохранить</button>
+  </div>
+</div>
+
+<!-- Шторка настроек -->
+<div class="overlay" id="settings-sheet" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><b>Настройки</b><button class="icon-btn" data-close>✕</button></div>
+    <div class="label">Бюджет на месяц (только личные траты)</div>
+    <div class="row2" style="margin-top:0"><input id="set-budget" type="text" inputmode="decimal" placeholder="например 100000"></div>
+    <div class="label">Основная валюта (в ней бюджет и аналитика)</div>
+    <select id="set-base"></select>
+    <button class="btn" id="save-settings">Сохранить</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== НАСТРОЙКА: вставь сюда адрес веб-приложения Apps Script (шаг 3 в README) =====
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztEFuLC1Eh3ARH16GKoHQGl_VpQkULxnwD_nngSsT4VAmQ28N7VyLGhWhwyfDN_yY/exec';
+// Ссылка на саму таблицу (необязательно, просто чтобы открыть её из миниапки)
+const SHEET_URL = '';
+// ====================================================================================
+
+const tg = window.Telegram && Telegram.WebApp;
+const $ = (id) => document.getElementById(id);
+
+const DEFAULT_CATS = {
+  personal: ['Продукты', 'Развлечения', 'Спорт', 'Транспорт', 'Жильё', 'Кафе', 'Здоровье', 'Одежда', 'Путешествия', 'Подписки', 'Подарки', 'Другое'],
+  work: ['Такси', 'Билеты', 'Отель', 'Еда', 'Связь', 'Офис', 'Клиенты', 'Другое'],
+};
+const EMOJI = { 'Продукты': '🛒', 'Развлечения': '🎉', 'Спорт': '🏋️', 'Транспорт': '🚕', 'Жильё': '🏠', 'Кафе': '☕', 'Здоровье': '💊', 'Одежда': '👕', 'Путешествия': '✈️', 'Подписки': '📱', 'Подарки': '🎁', 'Другое': '📦',
+  'Такси': '🚕', 'Билеты': '🎫', 'Отель': '🏨', 'Еда': '🍽️', 'Связь': '📞', 'Офис': '🖇️', 'Клиенты': '🤝',
+  'Техника': '📷', 'Быт': '🧺', 'Семья': '👨‍👩‍👧', 'Образование': '🎓', 'Налоги': '🧾', 'Подрядчики': '👷' };
+const FIXED = ['Жильё', 'Подписки'];
+const emoji = (c) => EMOJI[c] || '🏷️';
+const POPULAR_CURS = ['RUB', 'USD', 'EUR', 'GEL', 'TRY', 'AMD', 'KZT', 'AED', 'THB', 'CNY', 'GBP', 'RSD', 'UZS', 'BYN', 'VND', 'IDR'];
+const SYMBOLS = { RUB: '₽', USD: '$', EUR: '€', GBP: '£', GEL: '₾', TRY: '₺', AMD: '֏', KZT: '₸', THB: '฿', CNY: '¥', UAH: '₴', VND: '₫', INR: '₹', JPY: '¥' };
+const sym = (c) => SYMBOLS[c] || esc(c);
+// Код валюты — только три латинские буквы. Всё остальное (например, подмена от взломанного сервиса курсов) отбрасываем.
+const isCode = (c) => typeof c === 'string' && /^[A-Z]{3}$/.test(c);
+const cleanRates = (r) => { if (!r || typeof r !== 'object') return null; const o = {}; for (const [k, v] of Object.entries(r)) if (isCode(k) && typeof v === 'number' && v > 0) o[k] = v; return Object.keys(o).length ? o : null; };
+
+// ---------- Хранилище: Google Таблица через Apps Script (или демо в браузере) ----------
+const DEMO = !SCRIPT_URL;
+async function api(action, data = {}) {
+  if (DEMO) return demoApi(action, data);
+  const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ initData: tg ? tg.initData : '', action, ...data }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.result;
+}
+function demoApi(action, d) {
+  const db = JSON.parse(localStorage.getItem('demo_db') || '{"expenses":[],"settings":{}}');
+  let r = true;
+  if (action === 'load') return db;
+  if (action === 'add') db.expenses.push(d.expense);
+  if (action === 'addMany') db.expenses.push(...d.expenses);
+  if (action === 'delete') db.expenses = db.expenses.filter(x => x.id !== d.id);
+  if (action === 'settings') db.settings = d.settings;
+  localStorage.setItem('demo_db', JSON.stringify(db));
+  return r;
+}
+
+// Трата: { id, ts, type: 'personal'|'work', cat, amount, cur, baseAmount, base, comment }
+let expenses = [];
+let S = { budget: 0, base: 'RUB', recentCurs: ['RUB', 'USD', 'EUR'], catsPersonal: null, catsWork: null };
+let rates = null; // rates[X] = сколько X за 1 единицу основной валюты
+let period = 'day';
+let mode = 'personal';
+
+const catsOf = (t) => (t === 'work' ? S.catsWork : S.catsPersonal) || DEFAULT_CATS[t];
+const saveSettings = () => api('settings', { settings: S });
+
+function setSync(text) { $('sync').textContent = text || ''; }
+
+// ---------- Курсы валют ----------
+async function fetchRates(base) {
+  const cacheKey = 'rates_' + base;
+  try {
+    const c = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (c && Date.now() - c.t < 6 * 3600e3 && cleanRates(c.r)) return cleanRates(c.r);
+  } catch (e) {}
+  let r = null;
+  try {
+    const j = await (await fetch('https://open.er-api.com/v6/latest/' + base)).json();
+    if (j.result === 'success') r = j.rates;
+  } catch (e) {}
+  if (!r) {
+    try {
+      const b = base.toLowerCase();
+      const j = await (await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${b}.json`)).json();
+      r = {}; for (const [k, v] of Object.entries(j[b])) r[k.toUpperCase()] = v;
+    } catch (e) {}
+  }
+  r = cleanRates(r);
+  if (r) { localStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), r })); return r; }
+  try { return cleanRates(JSON.parse(localStorage.getItem(cacheKey)).r); } catch (e) { return null; }
+}
+
+function inBase(x) {
+  const b = x.base || S.base;
+  if (b === S.base) return x.baseAmount;
+  if (rates && rates[b]) return x.baseAmount / rates[b];
+  return x.baseAmount;
+}
+
+// ---------- Даты и суммы ----------
+const DAY = 86400;
+const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const ts = (d) => Math.floor(d.getTime() / 1000);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+function ranges(p) {
+  const today = startOfDay(new Date());
+  const now = new Date();
+  if (p === 'day') return { from: today, to: addDays(today, 1), prevFrom: addDays(today, -1), prevTo: addDays(now, -1), prevName: 'вчерашним днём', prevLabel: 'вчера к этому часу' };
+  if (p === 'week') {
+    const mon = addDays(today, -((today.getDay() + 6) % 7));
+    return { from: mon, to: addDays(mon, 7), prevFrom: addDays(mon, -7), prevTo: addDays(now, -7), prevName: 'прошлой неделей', prevLabel: 'прошлая неделя к этому дню' };
+  }
+  const first = new Date(today.getFullYear(), today.getMonth(), 1);
+  const prevFirst = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  const prevSame = new Date(now); prevSame.setMonth(now.getMonth() - 1);
+  if (prevSame.getMonth() !== prevFirst.getMonth()) prevSame.setDate(0);
+  return { from: first, to: new Date(today.getFullYear(), today.getMonth() + 1, 1), prevFrom: prevFirst, prevTo: prevSame, prevName: 'прошлым месяцем', prevLabel: 'прошлый месяц к этому числу' };
+}
+
+const between = (a, b, type = mode) => expenses.filter(x => x.type === type && x.ts >= ts(a) && x.ts < ts(b));
+const sum = (rows) => rows.reduce((s, x) => s + inBase(x), 0);
+const byCat = (rows) => { const m = {}; rows.forEach(x => m[x.cat] = (m[x.cat] || 0) + inBase(x)); return m; };
+
+const num = (x, d = 0) => (Math.round(x * 100) / 100).toLocaleString('ru-RU', { maximumFractionDigits: d });
+const money = (x, cur = S.base) => num(x, Math.abs(x) < 100 ? 2 : 0) + ' ' + sym(cur);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+
+// ---------- Бюджет (только личные траты) ----------
+function budgetStats() {
+  const B = S.budget;
+  const today = startOfDay(new Date());
+  const first = new Date(today.getFullYear(), today.getMonth(), 1);
+  const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  const D = Math.round((next - first) / DAY / 1000);
+  const d = today.getDate();
+  const daysLeft = D - d + 1;
+
+  const monthRows = between(first, next, 'personal');
+  const spentMonth = sum(monthRows);
+  const spentToday = sum(between(today, addDays(today, 1), 'personal'));
+  const dayLimit = Math.max(0, B - (spentMonth - spentToday)) / daysLeft;
+
+  const mon = addDays(today, -((today.getDay() + 6) % 7));
+  const wFrom = mon < first ? first : mon;
+  const wTo = addDays(mon, 7) > next ? next : addDays(mon, 7);
+  const spentBeforeWeek = sum(between(first, wFrom, 'personal'));
+  const daysFromWeek = Math.round((next - wFrom) / DAY / 1000);
+  const weekDays = Math.round((wTo - wFrom) / DAY / 1000);
+  const weekLimit = Math.max(0, B - spentBeforeWeek) / daysFromWeek * weekDays;
+  const spentWeek = sum(between(wFrom, wTo, 'personal'));
+
+  const fixed = sum(monthRows.filter(x => FIXED.includes(x.cat)));
+  const forecast = fixed + (spentMonth - fixed) / d * D;
+  return { B, D, d, daysLeft, spentMonth, spentToday, dayLimit, todayLeft: dayLimit - spentToday,
+           weekLimit, spentWeek, weekLeft: weekLimit - spentWeek, monthLeft: B - spentMonth, forecast, pace: fixed + (B - fixed) / D * d };
+}
+
+function renderTop() {
+  const box = $('budget');
+  if (mode === 'work') {
+    const today = startOfDay(new Date());
+    const mon = addDays(today, -((today.getDay() + 6) % 7));
+    const first = new Date(today.getFullYear(), today.getMonth(), 1);
+    const m = sum(between(first, new Date(today.getFullYear(), today.getMonth() + 1, 1), 'work'));
+    const w = sum(between(mon, addDays(mon, 7), 'work'));
+    box.innerHTML = `<h2>Рабочие траты</h2><div class="sub">Не входят в личный бюджет</div>
+      <div class="tiles" style="grid-template-columns:1fr 1fr">
+        <div class="tile"><div class="s">За неделю</div><div class="v">${money(w)}</div></div>
+        <div class="tile"><div class="s">За ${MONTHS[today.getMonth()]}</div><div class="v">${money(m)}</div></div>
+      </div>`;
+    return;
+  }
+  if (!S.budget) {
+    box.innerHTML = `<div class="budget-empty"><div><b>Бюджет не задан</b><div class="sub">Задай сумму на месяц, и я посчитаю запас на день и неделю</div></div><button class="link" id="set-b">Задать</button></div>`;
+    $('set-b').onclick = openSettings;
+    return;
+  }
+  const b = budgetStats();
+  const pct = Math.min(100, b.spentMonth / b.B * 100);
+  const v = (x) => `<div class="v${x < 0 ? ' neg' : ''}">${x < 0 ? '−' : ''}${money(Math.abs(x))}</div>`;
+  box.innerHTML = `
+    <h2>Бюджет на ${MONTHS[new Date().getMonth()]}: ${money(b.B)}</h2>
+    <div class="sub">Потрачено ${money(b.spentMonth)} · ${b.monthLeft >= 0 ? 'осталось ' + money(b.monthLeft) : 'перерасход ' + money(-b.monthLeft)}</div>
+    <div class="bar"><i class="${b.spentMonth > b.B ? 'over' : ''}" style="width:${pct}%"></i></div>
+    <div class="tiles">
+      <div class="tile"><div class="s">Сегодня ещё</div>${v(b.todayLeft)}<div class="s">лимит ${money(b.dayLimit)}/день</div></div>
+      <div class="tile"><div class="s">На неделе ещё</div>${v(b.weekLeft)}<div class="s">лимит ${money(b.weekLimit)}</div></div>
+      <div class="tile"><div class="s">До конца месяца</div>${v(b.monthLeft)}<div class="s">дней: ${b.daysLeft}</div></div>
+    </div>`;
+}
+
+// ---------- Подсказки ----------
+function tipsFor(p, rows, total, prevRows) {
+  const tips = [];
+  if (mode === 'personal' && S.budget) {
+    const b = budgetStats();
+    if (p === 'day' && b.todayLeft < 0) tips.push(['🔴', `Сегодня потрачено на ${money(-b.todayLeft)} больше дневного лимита, поэтому лимит на следующие дни станет меньше.`]);
+    if (p === 'week' && b.weekLeft < 0) tips.push(['🔴', `Недельный лимит превышен на ${money(-b.weekLeft)}.`]);
+    if (b.spentMonth > b.B) tips.push(['🔴', `Бюджет месяца уже превышен на ${money(b.spentMonth - b.B)}.`]);
+    else if (b.forecast > b.B * 1.03) tips.push(['🟠', `При таком темпе за месяц выйдет около ${money(b.forecast)}, это на ${money(b.forecast - b.B)} больше бюджета.`]);
+    else if (p === 'month' && b.spentMonth > 0) tips.push(['🟢', `Идёшь в рамках бюджета: по плану к сегодня можно было ${money(b.pace)}, потрачено ${money(b.spentMonth)}.`]);
+  }
+  if (!rows.length) return tips;
+
+  const cur = byCat(rows), prev = byCat(prevRows);
+  const top = Object.entries(cur).sort((a, b) => b[1] - a[1])[0];
+  if (top && total > 0 && Object.keys(cur).length > 1 && top[1] / total >= 0.4)
+    tips.push(['📊', `Больше всего уходит на «${esc(top[0])}»: ${Math.round(top[1] / total * 100)}% всех трат.`]);
+
+  const r = ranges(p);
+  let growth = null;
+  for (const [c, v] of Object.entries(cur)) {
+    const pv = prev[c] || 0;
+    if (pv > 0 && v - pv > 0 && v / pv >= 1.3 && (!growth || v - pv > growth[1])) growth = [c, v - pv, Math.round((v / pv - 1) * 100)];
+  }
+  if (growth && growth[1] >= total * 0.1) tips.push(['📈', `«${esc(growth[0])}» выросли на ${money(growth[1])} (+${growth[2]}%) по сравнению с ${r.prevName}.`]);
+
+  const big = rows.reduce((m, x) => inBase(x) > inBase(m) ? x : m, rows[0]);
+  if (rows.length >= 3 && inBase(big) >= total * 0.3)
+    tips.push(['💸', `Самая крупная трата: ${money(inBase(big))} на «${esc(big.cat)}»${big.comment ? ' (' + esc(big.comment) + ')' : ''}.`]);
+  return tips.slice(0, 4);
+}
+
+// ---------- Отрисовка ----------
+const dayLabel = (t) => new Date(t * 1000).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
+const timeLabel = (t) => new Date(t * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+function render() {
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  renderTop();
+  const r = ranges(period);
+  const rows = between(r.from, r.to).sort((a, b) => b.ts - a.ts);
+  const prevRows = between(r.prevFrom, r.prevTo);
+  const total = sum(rows), prevTotal = sum(prevRows);
+  $('total').textContent = money(total);
+
+  const names = { day: 'сегодня', week: 'с понедельника', month: 'с 1-го числа' };
+  let sub = `${names[period]} · записей: ${rows.length}`;
+  if (prevTotal > 0) sub += `<br>${r.prevLabel}: <span class="${total > prevTotal ? 'delta-up' : 'delta-down'}">${money(prevTotal)}</span>`;
+  $('period').innerHTML = sub;
+
+  $('tips').innerHTML = tipsFor(period, rows, total, prevRows).map(([i, t]) => `<li><span>${i}</span><span>${t}</span></li>`).join('');
+
+  $('bycat').innerHTML = Object.entries(byCat(rows)).sort((a, b) => b[1] - a[1]).map(([c, s]) => {
+    const pct = total ? Math.round(s / total * 100) : 0;
+    return `<div class="cat"><div class="cat-top"><span>${emoji(c)} ${esc(c)}</span><span>${money(s)} · ${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }).join('');
+
+  if (!rows.length) { $('list').innerHTML = '<div class="empty">Пока пусто. Нажми «+», чтобы добавить трату</div>'; return; }
+  let html = '', lastDay = '';
+  for (const x of rows) {
+    const d = dayLabel(x.ts);
+    if (period !== 'day' && d !== lastDay) { html += `<div class="day">${d}</div>`; lastDay = d; }
+    const other = x.cur !== S.base ? `<small>${money(inBase(x))}</small>` : '';
+    html += `<div class="item"><div class="em">${emoji(x.cat)}</div><div class="main"><div>${esc(x.cat)}</div><div class="c">${timeLabel(x.ts)}${x.comment ? ' · ' + esc(x.comment) : ''}</div></div>
+      <div class="sum">${money(x.amount, x.cur)}${other}</div><button class="del" data-id="${esc(x.id)}">×</button></div>`;
+  }
+  $('list').innerHTML = html;
+}
+
+// ---------- Шторка добавления ----------
+let selCur = null, selCat = null, selType = 'personal';
+
+function openSheet(id) { $(id).hidden = false; tg && tg.BackButton && tg.BackButton.show(); }
+function closeSheets() { document.querySelectorAll('.overlay').forEach(o => o.hidden = true); tg && tg.BackButton && tg.BackButton.hide(); }
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-close]')) closeSheets(); }));
+
+function openAdd() {
+  selCur = S.recentCurs[0] || S.base; selCat = null; selType = mode;
+  $('amount').value = ''; $('comment').value = ''; $('rate').value = '';
+  $('newcat-row').hidden = true; $('cur-more').hidden = true;
+  renderAddMode(); renderCurs(); renderCats(); updateSave();
+  openSheet('add-sheet');
+  setTimeout(() => $('amount').focus(), 50);
+}
+function renderAddMode() { document.querySelectorAll('#add-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === selType)); }
+
+function renderCurs() {
+  const list = [...new Set([...S.recentCurs, S.base])].slice(0, 5);
+  if (!list.includes(selCur)) list.push(selCur);
+  $('curs').innerHTML = list.map(c => `<button class="chip${c === selCur ? ' on' : ''}" data-c="${c}">${c} ${sym(c) !== c ? sym(c) : ''}</button>`).join('')
+    + '<button class="chip dashed" data-c="__more">Другая…</button>';
+}
+
+function renderCats() {
+  $('cats').innerHTML = catsOf(selType).map(c => `<button class="chip${c === selCat ? ' on' : ''}" data-c="${esc(c)}">${emoji(c)} ${esc(c)}</button>`).join('')
+    + '<button class="chip dashed" data-c="__new">＋ Своя</button>';
+}
+
+const parseNum = (s) => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return v > 0 ? v : 0; };
+
+function convInfo() {
+  const a = parseNum($('amount').value);
+  if (selCur === S.base) { $('manual-rate').hidden = true; return { ok: true, base: a, text: '' }; }
+  const has = !!(rates && rates[selCur]);
+  const rate = has ? rates[selCur] : (parseNum($('rate').value) ? 1 / parseNum($('rate').value) : 0);
+  $('manual-rate').hidden = has;
+  $('rate').placeholder = `Нет курса. Сколько ${S.base} за 1 ${selCur}?`;
+  if (!rate) return { ok: false, base: 0, text: '' };
+  const base = a / rate;
+  return { ok: true, base, text: a ? `≈ ${money(base)} · курс 1 ${selCur} = ${num(1 / rate, 4)} ${sym(S.base)}` : '' };
+}
+
+function updateSave() {
+  const c = convInfo();
+  $('conv').textContent = c.text;
+  $('save').disabled = !(parseNum($('amount').value) && selCat && c.ok);
+}
+
+$('amount').addEventListener('input', updateSave);
+$('rate').addEventListener('input', updateSave);
+$('add-mode').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  selType = b.dataset.m; selCat = null; renderAddMode(); renderCats(); updateSave();
+});
+
+$('curs').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.c === '__more') {
+    const sel = $('cur-more');
+    const codes = rates ? Object.keys(rates).sort() : POPULAR_CURS;
+    sel.innerHTML = '<option value="">Выбери валюту…</option>' + codes.map(c => `<option>${c}</option>`).join('');
+    sel.hidden = false; sel.style.marginTop = '8px';
+    return;
+  }
+  selCur = b.dataset.c; renderCurs(); updateSave();
+});
+$('cur-more').addEventListener('change', (e) => { if (!e.target.value) return; selCur = e.target.value; e.target.hidden = true; renderCurs(); updateSave(); });
+
+$('cats').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.c === '__new') { $('newcat-row').hidden = false; $('newcat').focus(); return; }
+  selCat = b.dataset.c; renderCats(); updateSave();
+});
+$('newcat').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const name = e.target.value.trim(); if (!name) return;
+  const list = catsOf(selType).slice();
+  if (!list.includes(name)) {
+    list.splice(Math.max(0, list.length - 1), 0, name);
+    if (selType === 'work') S.catsWork = list; else S.catsPersonal = list;
+    saveSettings().catch(err => toast('Категория не сохранилась: ' + err.message));
+  }
+  selCat = name; e.target.value = ''; e.target.blur(); $('newcat-row').hidden = true;
+  renderCats(); updateSave();
+});
+
+$('save').addEventListener('click', async () => {
+  const a = parseNum($('amount').value), c = convInfo();
+  if (!a || !selCat || !c.ok) return;
+  const now = Math.floor(Date.now() / 1000);
+  const x = { id: now.toString(36) + Math.random().toString(36).slice(2, 6), ts: now, type: selType, cat: selCat,
+              amount: a, cur: selCur, baseAmount: Math.round(c.base * 100) / 100, base: S.base, comment: $('comment').value.trim() };
+  // сразу показываем, а в таблицу пишем в фоне
+  expenses.push(x);
+  S.recentCurs = [selCur, ...S.recentCurs.filter(k => k !== selCur)].slice(0, 4);
+  if (x.type !== mode) mode = x.type;
+  closeSheets(); render();
+  haptic('success'); toast(`Записал: ${money(a, selCur)} · ${selCat}`);
+  setSync('Сохраняю в таблицу…');
+  try {
+    await api('add', { expense: x });
+    setSync('');
+    saveSettings().catch(() => {});
+  } catch (err) {
+    expenses = expenses.filter(e => e !== x); render();
+    setSync(''); haptic('error'); toast('Не сохранилось: ' + err.message);
+  }
+});
+
+// ---------- Настройки ----------
+function openSettings() {
+  $('set-budget').value = S.budget || '';
+  const codes = [...new Set([...POPULAR_CURS, ...(rates ? Object.keys(rates).sort() : [])])];
+  $('set-base').innerHTML = codes.map(c => `<option${c === S.base ? ' selected' : ''}>${c}</option>`).join('');
+  openSheet('settings-sheet');
+}
+$('open-settings').onclick = openSettings;
+$('save-settings').addEventListener('click', async () => {
+  const newBase = $('set-base').value;
+  S.budget = parseNum($('set-budget').value);
+  if (newBase !== S.base) {
+    const r = await fetchRates(newBase);
+    if (!r) { toast('Нет курсов, валюту сменить не получилось'); return; }
+    S.base = newBase; rates = r;
+  }
+  closeSheets(); render();
+  try { await saveSettings(); toast('Сохранено'); } catch (err) { toast('Не сохранилось: ' + err.message); }
+});
+
+// ---------- Прочее ----------
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function haptic(type) { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) {} }
+function askConfirm(text) {
+  if (tg && tg.showConfirm && tg.isVersionAtLeast('6.2')) return new Promise(ok => tg.showConfirm(text, ok));
+  return Promise.resolve(confirm(text));
+}
+
+$('fab').addEventListener('click', openAdd);
+$('mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; render(); });
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  period = b.dataset.p;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === b));
+  render();
+});
+$('list').addEventListener('click', async (e) => {
+  const b = e.target.closest('.del'); if (!b) return;
+  if (!(await askConfirm('Удалить запись?'))) return;
+  const x = expenses.find(e => e.id === b.dataset.id); if (!x) return;
+  expenses = expenses.filter(e => e !== x); render();
+  setSync('Удаляю из таблицы…');
+  try { await api('delete', { id: x.id }); setSync(''); toast(`Удалил: ${money(x.amount, x.cur)} ${x.cat}`); }
+  catch (err) { expenses.push(x); render(); setSync(''); toast('Не удалилось: ' + err.message); }
+});
+
+(async () => {
+  if (tg) { tg.ready(); tg.expand(); tg.BackButton && tg.BackButton.onClick(closeSheets); }
+  $('demo').hidden = !DEMO;
+  if (SHEET_URL) $('sheet-link').innerHTML = `<a href="${SHEET_URL}" target="_blank">Открыть таблицу</a> · `;
+  try {
+    const data = await api('load');
+    expenses = data.expenses || [];
+    S = Object.assign(S, data.settings || {});
+    if (!isCode(S.base)) S.base = 'RUB';
+    S.recentCurs = Array.isArray(S.recentCurs) ? S.recentCurs.filter(isCode) : [];
+    if (!S.recentCurs.length) S.recentCurs = [S.base];
+    S.budget = Number(S.budget) || 0;
+  } catch (e) {
+    $('loading').textContent = 'Не удалось загрузить данные из таблицы: ' + e.message;
+    return;
+  }
+  $('loading').hidden = true; $('app').hidden = false; $('fab').hidden = false;
+  render();
+  rates = await fetchRates(S.base);
+  render();
+})();
+</script>
+</body>
+</html>
