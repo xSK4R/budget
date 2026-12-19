@@ -236,48 +236,47 @@ const TRAINER_RULES = `• Каждый рабочий подход в отка�
 • Тренировки день через день или два через два.
 • 4 подхода, отдых 3–4 минуты.`;
 
-const V = 'videos/';
 const DEFAULT_PROGRAM = {
   stages: [{
     id: 's1', name: 'Этап 1 · месяцы 1–3', months: 3, range: [10, 12], sets: 4, rest: 180,
     days: [
       { id: 'd1', name: 'Грудь + бицепс', ex: [
-        { id: 'bench', name: 'Жим штанги лёжа', video: V + 'd1-1.mp4', alt: ['db_bench'] },
-        { id: 'incline_bench', name: 'Жим штанги на наклонной скамье', video: V + 'd1-2.mp4' },
-        { id: 'bb_curl', name: 'Подъём штанги на бицепс стоя', video: V + 'd1-3.mp4' },
-        { id: 'pec_deck', name: 'Разводки в тренажёре (бабочка)', video: V + 'd1-4.mp4' },
-        { id: 'incline_db_curl', name: 'Сгибания с гантелями сидя на наклонной', video: V + 'd1-5.mp4' },
-        { id: 'hammer', name: 'Молотки с гантелями', video: V + 'd1-6.mp4', alt: ['cable_curl_floor'] },
+        { id: 'bench', name: 'Жим штанги лёжа', vid: 'd1-1', alt: ['db_bench'] },
+        { id: 'incline_bench', name: 'Жим штанги на наклонной скамье', vid: 'd1-2' },
+        { id: 'bb_curl', name: 'Подъём штанги на бицепс стоя', vid: 'd1-3' },
+        { id: 'pec_deck', name: 'Разводки в тренажёре (бабочка)', vid: 'd1-4' },
+        { id: 'incline_db_curl', name: 'Сгибания с гантелями сидя на наклонной', vid: 'd1-5' },
+        { id: 'hammer', name: 'Молотки с гантелями', vid: 'd1-6', alt: ['cable_curl_floor'] },
       ] },
       { id: 'd2', name: 'Ноги', ex: [
-        { id: 'squat', name: 'Приседания со штангой', video: V + 'd2-1.mp4' },
-        { id: 'lunge', name: 'Выпады назад с гирей', video: V + 'd2-2.mp4', uni: true },
-        { id: 'leg_press', name: 'Жим ногами в платформе', video: V + 'd2-3.mp4' },
-        { id: 'calf_standing', name: 'Подъём на носок стоя на одной ноге', video: V + 'd2-4.mp4', uni: true },
-        { id: 'calf_seated', name: 'Икры сидя в тренажёре', video: V + 'd2-5.mp4' },
+        { id: 'squat', name: 'Приседания со штангой', vid: 'd2-1' },
+        { id: 'lunge', name: 'Выпады назад с гирей', vid: 'd2-2', uni: true },
+        { id: 'leg_press', name: 'Жим ногами в платформе', vid: 'd2-3' },
+        { id: 'calf_standing', name: 'Подъём на носок стоя на одной ноге', vid: 'd2-4', uni: true },
+        { id: 'calf_seated', name: 'Икры сидя в тренажёре', vid: 'd2-5' },
       ] },
       { id: 'd3', name: 'Спина + трицепс', ex: [
-        { id: 'lat_pulldown', name: 'Тяга верхнего блока к груди', video: V + 'd3-1.mp4' },
-        { id: 'seated_row', name: 'Тяга нижнего блока сидя', video: V + 'd3-2.mp4' },
-        { id: 'kneeling_pulldown', name: 'Тяга в кроссовере стоя на коленях', video: V + 'd3-3.mp4' },
-        { id: 'smith_shrug', name: 'Шраги в Смите', video: V + 'd3-4.mp4' },
-        { id: 'close_grip_bench', name: 'Жим лёжа узким хватом', video: V + 'd3-5.mp4' },
-        { id: 'db_french', name: 'Французский жим с гантелями лёжа', video: V + 'd3-6.mp4' },
-        { id: 'rope_pushdown', name: 'Разгибания на блоке с канатом', video: V + 'd3-7.mp4' },
+        { id: 'lat_pulldown', name: 'Тяга верхнего блока к груди', vid: 'd3-1' },
+        { id: 'seated_row', name: 'Тяга нижнего блока сидя', vid: 'd3-2' },
+        { id: 'kneeling_pulldown', name: 'Тяга в кроссовере стоя на коленях', vid: 'd3-3' },
+        { id: 'smith_shrug', name: 'Шраги в Смите', vid: 'd3-4' },
+        { id: 'close_grip_bench', name: 'Жим лёжа узким хватом', vid: 'd3-5' },
+        { id: 'db_french', name: 'Французский жим с гантелями лёжа', vid: 'd3-6' },
+        { id: 'rope_pushdown', name: 'Разгибания на блоке с канатом', vid: 'd3-7' },
       ] },
       { id: 'd4', name: 'Плечи + пресс', ex: [
-        { id: 'db_press', name: 'Жим гантелей сидя', video: V + 'd4-1.mp4' },
-        { id: 'lateral_raise', name: 'Махи гантелями в стороны', video: V + 'd4-2.mp4' },
-        { id: 'rear_delt', name: 'Обратные разводки в тренажёре', video: V + 'd4-3.mp4' },
-        { id: 'reverse_crunch', name: 'Обратные скручивания на наклонной скамье', video: V + 'd4-4.mp4', bw: true, warm: false },
-        { id: 'crunch', name: 'Скручивания на полу', video: V + 'd4-5.mp4', bw: true, warm: false },
-        { id: 'knee_raise', name: 'Подъём коленей сидя на скамье', video: V + 'd4-6.mp4', bw: true, warm: false },
+        { id: 'db_press', name: 'Жим гантелей сидя', vid: 'd4-1' },
+        { id: 'lateral_raise', name: 'Махи гантелями в стороны', vid: 'd4-2' },
+        { id: 'rear_delt', name: 'Обратные разводки в тренажёре', vid: 'd4-3' },
+        { id: 'reverse_crunch', name: 'Обратные скручивания на наклонной скамье', vid: 'd4-4', bw: true, warm: false },
+        { id: 'crunch', name: 'Скручивания на полу', vid: 'd4-5', bw: true, warm: false },
+        { id: 'knee_raise', name: 'Подъём коленей сидя на скамье', vid: 'd4-6', bw: true, warm: false },
       ] },
     ],
   }],
   // упражнения-замены (не в основном списке дня)
   extra: [
-    { id: 'cable_curl_floor', name: 'Сгибания с нижнего блока лёжа на полу', video: V + 'd1-6b.mp4' },
+    { id: 'cable_curl_floor', name: 'Сгибания с нижнего блока лёжа на полу', vid: 'd1-6b' },
     // из старых записей Романа (до программы)
     { id: 'db_bench', name: 'Жим гантелей лёжа' },
     { id: 'bulgarian', name: 'Болгарские выпады', uni: true },
@@ -336,6 +335,9 @@ function applyLoaded(d) {
   sets = d.sets || []; sessions = d.sessions || [];
   const st = d.settings || {};
   P = st.program && st.program.stages ? st.program : clone(DEFAULT_PROGRAM);
+  // первая версия хранила видео в папке videos на GitHub: такие пути убираем, видео теперь с Диска
+  const fix = (e) => { if (e.video && /^videos\//.test(e.video)) { if (!e.vid) e.vid = e.video.replace(/^videos\//, '').replace(/\.\w+$/, ''); delete e.video; } };
+  P.stages.forEach(s => s.days.forEach(d => d.ex.forEach(fix))); (P.extra || []).forEach(fix);
   const s2 = { ...st }; delete s2.program;
   S = { ...clone(DEFAULT_SETTINGS), ...s2 };
 }
@@ -398,6 +400,8 @@ const saveSettings = () => enqueue({ op: 'settings' });
 const stage = () => P.stages.find(s => s.id === S.stage) || P.stages[0];
 const allEx = () => { const m = {}; P.stages.forEach(s => s.days.forEach(d => d.ex.forEach(e => { if (!m[e.id]) m[e.id] = e; }))); (P.extra || []).forEach(e => { if (!m[e.id]) m[e.id] = e; }); return m; };
 const exById = (id) => allEx()[id] || { id, name: id };
+// видео: своя ссылка в упражнении или файл из личной папки на Диске (её находит скрипт, см. README)
+const vurl = (e) => (e && (e.video || (e.vid && (S.videos || {})[e.vid]))) || '';
 const exRange = (e) => e.range || stage().range;
 const exSets = (e) => e.sets || stage().sets;
 const exRest = (e) => e.rest || stage().rest;
@@ -643,7 +647,7 @@ function openDay(dayId) {
     const H = exHistory(e.id), a = advice(e);
     return `<div class="prow"><div class="num">${i + 1}</div><div class="main"><div>${esc(e.name)}</div>
       <div class="sub">${H.length ? 'прошлый раз ' + fmtSets(H[0].sets, e) : 'ещё не делал'}${a.kind === 'up' ? ' · <b style="color:var(--ok)">↑ ' + num(a.w) + ' кг</b>' : ''}</div></div>
-      ${e.video ? `<button class="mini" onclick="showVideo('${e.id}')">▶</button>` : ''}</div>`;
+      ${vurl(e) ? `<button class="mini" onclick="showVideo('${e.id}')">▶</button>` : ''}</div>`;
   }).join('');
   openSheet(`<div class="sheet-head"><b>${esc(d.name)}</b><button class="icon-btn" onclick="closeSheet()">✕</button></div>${rows}
     <button class="btn big" onclick="startWorkout('${d.id}')">Начать «${esc(d.name)}»</button>`);
@@ -683,7 +687,7 @@ function renderWorkout() {
     <div class="sub">Упражнение ${W.cur + 1} из ${W.order.length} · ${need}×${lo}–${hi} в отказ${e.uni ? ' · на каждую сторону' : ''}</div>
     <div class="ex-name">${esc(e.name)}</div>
     ${e.note ? `<div class="sub">${esc(e.note)}</div>` : ''}
-    <div class="ex-tools">${e.video ? `<button class="video" onclick="showVideo('${e.id}')">▶ Техника</button>` : ''}
+    <div class="ex-tools">${vurl(e) ? `<button class="video" onclick="showVideo('${e.id}')">▶ Техника</button>` : ''}
       <button onclick="swapEx()">🔄 Заменить</button><button onclick="showExStats('${e.id}')">📈 История</button></div>
     <div class="hint ${adv.kind}">${adv.text}</div>
     ${showWarm ? `<div class="hint warn">Подводящий: <b>${num(warmW)} кг × 8</b> (≈62% от рабочего). Не в отказ. <button class="link" onclick="logWarm(${warmW})">Сделал</button> · <button class="link" onclick="W.warmDone['${e.id}']=1;saveW();render()">Пропустить</button></div>` : ''}
@@ -854,7 +858,7 @@ function showExStats(id) {
       <div class="tile"><div class="s">С начала</div><div class="v" style="color:${gain >= 0 ? 'var(--ok)' : 'var(--danger)'}">${gain >= 0 ? '+' : ''}${Math.round(gain * 100)}%</div></div></div>
     ${svg}
     <div class="sub">${e.bw ? 'Линия — повторы в лучшем подходе.' : 'Линия — расчётный максимум на 1 повтор (вес × повторы по формуле Эпли), точки — рабочий вес.'}</div>
-    ${e.video ? `<button class="btn ghost2" onclick="showVideo('${id}')">▶ Техника</button>` : ''}
+    ${vurl(e) ? `<button class="btn ghost2" onclick="showVideo('${id}')">▶ Техника</button>` : ''}
     <div class="label">По тренировкам</div>${rows}`);
 }
 function chart(pts, e) {
@@ -926,7 +930,7 @@ function renderProgram() {
   if (!progDay || !dayById(progDay)) progDay = st.days[0].id;
   const d = dayById(progDay);
   const rows = d.ex.map((e, i) => `<div class="prow"><div class="num">${i + 1}</div><div class="main"><div>${esc(e.name)}</div>
-      <div class="sub">${exSets(e)}×${exRange(e).join('–')} · отдых ${mmss(exRest(e))}${e.video ? ' · ▶ видео' : ''}${e.bw ? ' · свой вес' : ''}${e.alt && e.alt.length ? ' · есть замена' : ''}</div></div>
+      <div class="sub">${exSets(e)}×${exRange(e).join('–')} · отдых ${mmss(exRest(e))}${vurl(e) ? ' · ▶ видео' : ''}${e.bw ? ' · свой вес' : ''}${e.alt && e.alt.length ? ' · есть замена' : ''}</div></div>
       <button class="mini" onclick="moveEx(${i},-1)" ${i ? '' : 'disabled'}>↑</button><button class="mini" onclick="moveEx(${i},1)" ${i < d.ex.length - 1 ? '' : 'disabled'}>↓</button><button class="mini" onclick="editEx('${e.id}')">✏️</button></div>`).join('');
   return `
   <div class="head"><div><b>Программа</b><div class="sub">всё можно менять под себя</div></div></div>
@@ -965,7 +969,8 @@ function editEx(id) {
     <div class="row2"><div><div class="label">Отдых, сек</div><input id="f-rest" inputmode="numeric" placeholder="${st.rest}" value="${e.rest || ''}"></div>
       <div><div class="label">Шаг веса, кг</div><input id="f-step" inputmode="decimal" placeholder="${num(S.step)}" value="${e.step ? num(e.step) : ''}"></div></div>
     <div class="sub" style="margin-top:4px">Пустое поле = как у всего этапа.</div>
-    <div class="label">Видео техники (ссылка или файл в папке videos)</div><input id="f-video" value="${esc(e.video || '')}" placeholder="https://… или videos/имя.mp4">
+    <div class="label">Видео техники: своя ссылка (Google Диск, YouTube…)</div><input id="f-video" value="${esc(e.video || '')}" placeholder="${esc(vurl({ vid: e.vid }) || 'https://drive.google.com/…')}">
+    ${e.vid ? `<div class="sub" style="margin-top:4px">Пусто = видео «${e.vid}.mp4» из папки «Видео тренера» на твоём Диске${vurl({ vid: e.vid }) ? ' (найдено ✓)' : ' (пока не найдено)'}.</div>` : ''}
     <div class="label">Заметка (подсказка на тренировке)</div><input id="f-note" value="${esc(e.note || '')}" placeholder="например: локти не разгибать до конца">
     <div class="switch"><div>Со своим весом<div class="sub">пресс, отжимания: вес можно не вводить</div></div><button class="tgl ${e.bw ? 'on' : ''}" id="f-bw" onclick="this.classList.toggle('on')"></button></div>
     <div class="switch"><div>Подводящий подход</div><button class="tgl ${e.warm !== false && !e.bw ? 'on' : ''}" id="f-warm" onclick="this.classList.toggle('on')"></button></div>
@@ -1005,10 +1010,11 @@ function editRules() {
 
 // ---------- Видео ----------
 function showVideo(id) {
-  const e = exById(id); if (!e.video) return;
-  if (/^https?:/.test(e.video) && !/\.(mp4|mov|webm)(\?|$)/i.test(e.video)) { if (tg && tg.openLink) tg.openLink(e.video); else window.open(e.video, '_blank'); return; }
+  const e = exById(id), url = vurl(e); if (!url) return;
+  // ссылки на Диск/YouTube открываются в их приложении: видео остаётся приватным, нужен вход в свой Google
+  if (/^https?:/.test(url) && !/\.(mp4|mov|webm)(\?|$)/i.test(url)) { if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank'); return; }
   openSheet(`<div class="sheet-head"><b>${esc(e.name)}</b><button class="icon-btn" onclick="closeSheet()">✕</button></div>
-    <video src="${esc(e.video)}" controls playsinline autoplay preload="auto"></video>
+    <video src="${esc(url)}" controls playsinline autoplay preload="auto"></video>
     ${e.note ? `<div class="sub" style="margin-top:8px">${esc(e.note)}</div>` : ''}`);
 }
 
