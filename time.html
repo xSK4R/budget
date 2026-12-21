@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Моё время</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #fff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --text: var(--tg-theme-text-color, #000);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #fff);
+    --danger: #e5484d;
+    --good: #2f9e5a;
+    --need: #6b7c93;
+    --waste: #e5484d;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font: 15px/1.35 -apple-system, system-ui, Roboto, sans-serif; background: var(--bg2); color: var(--text); padding-bottom: 90px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .card { background: var(--bg); border-radius: 14px; margin: 10px; padding: 14px; }
+  h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--hint); text-transform: uppercase; letter-spacing: .03em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; gap: 10px; }
+  .head b { font-size: 20px; }
+  .demo { background: #fff4d6; color: #7a5a00; font-size: 13px; padding: 8px 12px; border-radius: 10px; margin: 10px 10px 0; }
+  .sync { color: var(--hint); font-size: 12px; text-align: center; min-height: 14px; }
+  .sync.bad { color: var(--danger); }
+  .sub { color: var(--hint); font-size: 13px; }
+  .empty { color: var(--hint); text-align: center; padding: 14px 0; font-size: 14px; }
+  .link { border: none; background: none; color: var(--accent); font-weight: 600; padding: 0; font-size: 13px; text-transform: none; letter-spacing: 0; }
+  input, select, textarea { width: 100%; border: none; outline: none; background: var(--bg2); color: var(--text); border-radius: 10px; padding: 12px; font-size: 16px; font-family: inherit; }
+  label.f { display: block; font-size: 13px; color: var(--hint); margin: 12px 0 5px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { width: 100%; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; background: var(--accent); color: var(--accent-text); margin-top: 14px; }
+  .btn.ghost { background: var(--bg2); color: var(--danger); margin-top: 8px; font-weight: 500; }
+  .btn.ghost2 { background: var(--bg2); color: var(--text); margin-top: 8px; font-weight: 500; }
+  .btn.stop { background: var(--danger); color: #fff; margin-top: 0; }
+
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); display: flex; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 rgba(0,0,0,.06); z-index: 6; }
+  .nav button { flex: 1; border: none; background: none; padding: 4px 0; font-size: 11px; color: var(--hint); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .nav button span { font-size: 21px; filter: grayscale(1); opacity: .6; }
+  .nav button.on { color: var(--accent); font-weight: 600; }
+  .nav button.on span { filter: none; opacity: 1; }
+
+  /* таймер */
+  .now { display: flex; flex-direction: column; gap: 10px; }
+  .now .top { display: flex; align-items: center; gap: 12px; }
+  .now .em { font-size: 34px; width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .now .nm { font-size: 18px; font-weight: 700; }
+  .now .clock { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .now .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .now .acts button { border: none; background: var(--bg2); border-radius: 10px; padding: 10px 4px; font-size: 13px; }
+  .idle { text-align: center; padding: 8px 0 2px; }
+  .idle .clock { font-size: 15px; color: var(--hint); }
+  .warnbox { background: #fde9c8; color: #8a5a00; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+
+  .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cat { border: none; background: var(--bg2); border-radius: 14px; padding: 12px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; position: relative; min-height: 78px; }
+  .cat .e { font-size: 26px; }
+  .cat .t { font-size: 11px; color: var(--hint); }
+  .cat.on { outline: 2px solid var(--c); background: var(--bg); }
+  .cat .dot { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 4px; }
+
+  /* полоса дня */
+  .tl { position: relative; height: 26px; background: var(--bg2); border-radius: 7px; overflow: hidden; }
+  .tl i { position: absolute; top: 0; bottom: 0; }
+  .tl .nowline { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); opacity: .6; }
+  .tlh { display: flex; justify-content: space-between; font-size: 10px; color: var(--hint); margin-top: 3px; }
+
+  .ent { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--bg2); }
+  .ent:last-child { border-bottom: none; }
+  .ent .em { font-size: 20px; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .ent .mid { flex: 1; min-width: 0; }
+  .ent .mid div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ent .dur { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gap { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; margin: 2px 0; border: 1px dashed var(--hint); border-radius: 10px; color: var(--hint); font-size: 13px; background: none; width: 100%; text-align: left; }
+  .dayh { font-weight: 700; margin: 14px 0 2px; display: flex; justify-content: space-between; }
+  .dayh:first-child { margin-top: 0; }
+
+  /* статистика */
+  .seg { display: flex; background: var(--bg2); border-radius: 10px; padding: 2px; gap: 2px; }
+  .seg button { flex: 1; border: none; background: none; padding: 7px 0; border-radius: 8px; font-size: 14px; color: var(--hint); }
+  .seg button.on { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .per { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 0; }
+  .per b { font-size: 16px; }
+  .per button { border: none; background: var(--bg2); width: 34px; height: 34px; border-radius: 17px; font-size: 16px; }
+  .per button:disabled { opacity: .3; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi { background: var(--bg2); border-radius: 12px; padding: 10px; }
+  .kpi .v { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 12px; color: var(--hint); }
+  .kpi .d { font-size: 12px; margin-top: 2px; }
+  .up { color: var(--good); } .down { color: var(--danger); } .flat { color: var(--hint); }
+  .stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--bg2); margin: 4px 0 6px; gap: 2px; }
+  .stack i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--hint); }
+  .legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; background: var(--c); }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+  .bars .col { flex: 1; display: flex; flex-direction: column-reverse; gap: 1px; height: 100%; min-width: 0; }
+  .bars .col i { display: block; border-radius: 2px; }
+  .bars .col.today { outline: 1px dashed var(--hint); outline-offset: 1px; border-radius: 3px; }
+  .barl { display: flex; gap: 3px; font-size: 10px; color: var(--hint); margin-top: 4px; }
+  .barl span { flex: 1; text-align: center; min-width: 0; white-space: nowrap; overflow: visible; }
+  .catrow { display: flex; align-items: center; gap: 10px; padding: 7px 0; border: none; background: none; width: 100%; text-align: left; }
+  .catrow .em { font-size: 19px; width: 26px; text-align: center; flex: none; }
+  .catrow .mid { flex: 1; min-width: 0; }
+  .catrow .ln { display: flex; justify-content: space-between; gap: 8px; }
+  .catrow .ln b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .catrow .bar { height: 6px; background: var(--bg2); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .catrow .bar i { display: block; height: 100%; border-radius: 3px; }
+  .ins { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--bg2); font-size: 14px; }
+  .ins:last-child { border-bottom: none; }
+  .ins .ic { font-size: 18px; flex: none; width: 24px; text-align: center; }
+  .goal { padding: 7px 0; }
+  .goal .ln { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .goal .bar { height: 8px; background: var(--bg2); border-radius: 4px; margin-top: 5px; overflow: hidden; position: relative; }
+  .goal .bar i { display: block; height: 100%; border-radius: 4px; }
+  .hours { display: flex; align-items: flex-end; gap: 2px; height: 70px; }
+  .hours i { flex: 1; background: var(--good); border-radius: 2px 2px 0 0; min-height: 1px; opacity: .85; }
+
+  /* настройки */
+  .set { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--bg2); border-left: none; border-right: none; border-top: none; background: none; width: 100%; text-align: left; }
+  .set:last-child { border-bottom: none; }
+  .set .em { font-size: 20px; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .set .mid { flex: 1; }
+  .kind { font-size: 11px; padding: 2px 7px; border-radius: 6px; color: #fff; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: none; background: var(--bg2); padding: 8px 12px; border-radius: 18px; font-size: 14px; }
+  .chip.on { background: var(--accent); color: var(--accent-text); }
+  .colors { display: flex; flex-wrap: wrap; gap: 8px; }
+  .colors button { width: 30px; height: 30px; border-radius: 15px; border: 3px solid transparent; }
+  .colors button.on { border-color: var(--text); }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; }
+  .sheet { background: var(--bg); width: 100%; max-height: 92vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 14px 14px 28px; animation: up .18s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: .5; } to { transform: none; opacity: 1; } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 10px; }
+  .sheet-head b { font-size: 17px; }
+  .x { border: none; background: var(--bg2); width: 32px; height: 32px; border-radius: 16px; font-size: 16px; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(0,0,0,.82); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90%; text-align: center; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="nav" id="nav">
+  <button data-v="now" class="on"><span>⏱</span>Сейчас</button>
+  <button data-v="log"><span>🗓</span>Записи</button>
+  <button data-v="stats"><span>📊</span>Статистика</button>
+  <button data-v="cfg"><span>⚙️</span>Занятия</button>
+</nav>
+<div class="overlay" id="sheet" hidden><div class="sheet" id="sheet-body"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== НАСТРОЙКА: адрес веб-приложения Apps Script (шаг 2 в README) =====
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw1KR58h8k7oGy8xDTri67p-xjrMVK0xbNCx044UpYSkoQYLzRpZO_Lk_PpRXgY5ug/exec';
+// =========================================================================
+
+const tg = window.Telegram && Telegram.WebApp;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t || 'light'); } catch (e) {} };
+
+// ---------- Даты и время ----------
+const MIN = 60000, HOUR = 3600000, DAY = 864e5;
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const TODAY = () => iso(new Date());
+const wd = (s) => { const x = parse(s).getDay(); return x === 0 ? 7 : x; };
+const WD_SHORT = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+const WD_ACC = ['', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
+const MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MON_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const human = (s) => { const d = parse(s); return `${d.getDate()} ${MON_GEN[d.getMonth()]}`; };
+const dayTitle = (s) => s === TODAY() ? 'Сегодня' : s === shift(TODAY(), -1) ? 'Вчера' : `${WD_SHORT[wd(s)]}, ${human(s)}`;
+const hm = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const plural = (n, a, b, c) => { const x = Math.abs(n) % 10, y = Math.abs(n) % 100; return n + ' ' + (x === 1 && y !== 11 ? a : x >= 2 && x <= 4 && (y < 10 || y >= 20) ? b : c); };
+// длительность: «2 ч 15 мин», «45 мин»
+const dur = (m) => { m = Math.round(m); if (m < 60) return m + ' мин'; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} ч ${r} мин` : `${h} ч`; };
+const durS = (m) => { m = Math.round(m); if (m < 60) return m + 'м'; const h = Math.floor(m / 60), r = m % 60; return r ? `${h}ч ${pad(r)}м` : `${h}ч`; };
+const hrs = (m) => String(Math.round(m / 6) / 10).replace('.', ',') + ' ч';
+const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+const dayStart = (s) => parse(s).getTime();
+const weekStart = (s) => shift(s, 1 - wd(s));
+const monthStart = (s) => s.slice(0, 8) + '01';
+
+// ---------- Занятия по умолчанию ----------
+// kind: good — полезное (растит тебя или дело), need — нужное (без него никак), waste — потери (хочется меньше)
+const KINDS = { good: { name: 'Полезное', color: '#2f9e5a' }, need: { name: 'Нужное', color: '#8a97ab' }, waste: { name: 'Потери', color: '#e5484d' } };
+const PALETTE = ['#2481cc', '#2f9e5a', '#8e5bd8', '#e09b1a', '#e5484d', '#14a3a3', '#d6589c', '#6b7c93', '#a0522d', '#4b5bd8', '#7cb342', '#f06d2f'];
+const DEFAULT_CATS = [
+  { id: 'work', name: 'Работа', emoji: '💼', color: '#2481cc', kind: 'good' },
+  { id: 'study', name: 'Учёба, развитие', emoji: '📚', color: '#8e5bd8', kind: 'good' },
+  { id: 'project', name: 'Свои проекты', emoji: '🚀', color: '#4b5bd8', kind: 'good' },
+  { id: 'sport', name: 'Спорт', emoji: '🏋️', color: '#2f9e5a', kind: 'good' },
+  { id: 'people', name: 'Семья, друзья', emoji: '👨‍👩‍👧', color: '#d6589c', kind: 'good' },
+  { id: 'read', name: 'Чтение', emoji: '📖', color: '#7cb342', kind: 'good' },
+  { id: 'food', name: 'Еда', emoji: '🍽', color: '#e09b1a', kind: 'need' },
+  { id: 'road', name: 'Дорога', emoji: '🚗', color: '#6b7c93', kind: 'need' },
+  { id: 'home', name: 'Быт, дела', emoji: '🧺', color: '#a0522d', kind: 'need' },
+  { id: 'rest', name: 'Отдых', emoji: '😌', color: '#14a3a3', kind: 'need' },
+  { id: 'sleep', name: 'Сон', emoji: '😴', color: '#3d4a63', kind: 'need', sleep: true },
+  { id: 'phone', name: 'Телефон, соцсети', emoji: '📱', color: '#e5484d', kind: 'waste' },
+  { id: 'video', name: 'YouTube, сериалы', emoji: '📺', color: '#f06d2f', kind: 'waste' },
+];
+const DEFAULT_SETTINGS = { cats: DEFAULT_CATS, awake: 16, longWarn: 4 };
+
+// ---------- Хранилище ----------
+const DEMO = !SCRIPT_URL;
+const LS = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+// запись: { id, date, cat, name, start (мс), end (мс, 0 = идёт сейчас), min, note }
+let entries = [], S = clone(DEFAULT_SETTINGS);
+let queue = LS.get('tm_queue', []);
+let syncState = '';
+
+async function post(body) {
+  const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ initData: tg ? tg.initData : '', ...body }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.result;
+}
+function cacheLocal() { LS.set(DEMO ? 'tm_demo' : 'tm_cache', { entries, settings: S }); }
+function applyLoaded(d) {
+  entries = (d.entries || []).map(e => ({ ...e, start: Number(e.start), end: Number(e.end) || 0 }));
+  S = { ...clone(DEFAULT_SETTINGS), ...(d.settings || {}) };
+  if (!Array.isArray(S.cats) || !S.cats.length) S.cats = clone(DEFAULT_CATS);
+}
+function applyOp(op) {
+  if (op.op === 'save') { const i = entries.findIndex(x => x.id === op.item.id); if (i >= 0) entries[i] = op.item; else entries.push(op.item); }
+  if (op.op === 'remove') entries = entries.filter(x => x.id !== op.id);
+  if (op.op === 'settings') S = { ...S, ...op.settings };
+}
+// всё сначала пишется в телефон, потом уходит в таблицу: без интернета ничего не теряется
+function enqueue(op) {
+  if (op.op === 'settings') { op.settings = clone(S); queue = queue.filter(q => q.op !== 'settings'); }
+  else applyOp(op);
+  if (op.op === 'save') { op.kind = 'entries'; queue = queue.filter(q => !(q.op === 'save' && q.item.id === op.item.id)); }
+  if (op.op === 'remove') { op.kind = 'entries'; queue = queue.filter(q => !(q.op === 'save' && q.item.id === op.id)); }
+  queue.push(op);
+  LS.set('tm_queue', queue); cacheLocal();
+  flush();
+}
+let flushing = false;
+async function flush() {
+  if (DEMO) { queue = []; LS.set('tm_queue', queue); cacheLocal(); return; }
+  if (flushing || !queue.length) { setSync(); return; }
+  flushing = true;
+  const batch = queue.slice(0, 40);
+  try {
+    await post({ action: 'batch', ops: batch });
+    queue = queue.filter(q => !batch.includes(q)); LS.set('tm_queue', queue);
+    syncState = '';
+  } catch (e) { syncState = 'err:' + e.message; }
+  flushing = false; setSync();
+  if (queue.length && !syncState) flush();
+}
+setInterval(() => { if (queue.length) flush(); }, 20000);
+window.addEventListener('online', flush);
+function setSync() {
+  const el = $('sync'); if (!el) return;
+  if (DEMO) { el.textContent = ''; return; }
+  if (syncState.startsWith('err')) { el.className = 'sync bad'; el.textContent = `Нет связи с таблицей (${syncState.slice(4)}), ${plural(queue.length, 'запись ждёт', 'записи ждут', 'записей ждут')} отправки`; }
+  else if (queue.length) { el.className = 'sync'; el.textContent = 'Сохраняю в таблицу…'; }
+  else { el.className = 'sync'; el.textContent = ''; }
+}
+async function load() {
+  const cached = LS.get(DEMO ? 'tm_demo' : 'tm_cache', null);
+  if (cached) applyLoaded(cached);
+  else if (DEMO && new URLSearchParams(location.search).has('demo')) applyLoaded(demoSeed());
+  queue.forEach(applyOp);
+  render();
+  if (DEMO) return;
+  try {
+    const d = await post({ action: 'load' });
+    applyLoaded(d); queue.forEach(applyOp); cacheLocal(); syncState = '';
+  } catch (e) { syncState = 'err:' + e.message; toast('Не удалось загрузить: ' + e.message); }
+  render(); flush();
+}
+// когда возвращаешься в приложение (например, с компьютера запустил таймер), подтягиваем свежие данные
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !DEMO && !queue.length) post({ action: 'load' }).then(d => { applyLoaded(d); cacheLocal(); render(); }).catch(() => {}); });
+
+// ---------- Помощники ----------
+const catById = (id) => S.cats.find(c => c.id === id) || { id, name: id || 'Без занятия', emoji: '❔', color: '#999', kind: 'need' };
+const activeCats = () => S.cats.filter(c => !c.archived);
+const running = () => entries.find(e => !e.end);
+const endOf = (e) => e.end || Date.now();
+const minsOf = (e) => (endOf(e) - e.start) / MIN;
+// минуты записи внутри промежутка [a, b)
+const clip = (e, a, b) => Math.max(0, Math.min(endOf(e), b) - Math.max(e.start, a)) / MIN;
+const tint = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+const isSleep = (c) => c.sleep || c.id === 'sleep';
+
+function saveEntry(e) {
+  e.date = iso(new Date(e.start));
+  e.min = e.end ? Math.round((e.end - e.start) / MIN) : 0;
+  e.name = catById(e.cat).name;
+  enqueue({ op: 'save', item: e });
+}
+function startCat(catId) {
+  const r = running(), now = Date.now();
+  if (r && r.cat === catId) return;
+  if (r) {
+    // меньше минуты — считаем, что промахнулся, и просто меняем занятие
+    if (now - r.start < MIN) { r.cat = catId; saveEntry(r); haptic('medium'); render(); return; }
+    r.end = now; saveEntry(r);
+  }
+  saveEntry({ id: uid(), cat: catId, start: now, end: 0, note: '' });
+  haptic('medium'); render();
+}
+function stopRunning() {
+  const r = running(); if (!r) return;
+  r.end = Date.now();
+  if (r.end - r.start < MIN) enqueue({ op: 'remove', id: r.id }); else saveEntry(r);
+  haptic('medium'); render();
+}
+function shiftStart(min) {
+  const r = running(); if (!r) return;
+  const prev = entries.filter(e => e.end && e.end <= r.start).sort((a, b) => b.end - a.end)[0];
+  let ns = r.start - min * MIN;
+  ns = Math.min(ns, Date.now());
+  // не залезаем на предыдущую запись: подрезаем её конец
+  if (prev && ns < prev.end) { if (ns <= prev.start + MIN) { toast('Дальше начинается прошлая запись'); return; } prev.end = ns; saveEntry(prev); }
+  r.start = ns; saveEntry(r); render();
+}
+
+// минуты по занятиям в промежутке
+function totals(a, b) {
+  const t = {};
+  entries.forEach(e => { if (e.start < b && endOf(e) > a) { const m = clip(e, a, b); if (m > 0) t[e.cat] = (t[e.cat] || 0) + m; } });
+  return t;
+}
+function byKind(t) {
+  const k = { good: 0, need: 0, waste: 0 };
+  Object.keys(t).forEach(id => { const c = catById(id); if (!isSleep(c)) k[c.kind] = (k[c.kind] || 0) + t[id]; });
+  return k;
+}
+const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const awakeSum = (t) => Object.keys(t).reduce((a, id) => a + (isSleep(catById(id)) ? 0 : t[id]), 0);
+
+// ---------- Отрисовка ----------
+let view = 'now';
+let stat = { mode: 'week', anchor: TODAY() };
+let logDays = 14;
+
+function render() {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const html = { now: renderNow, log: renderLog, stats: renderStats, cfg: renderCfg }[view]();
+  $('app').innerHTML = (DEMO ? '<div class="demo">Демо-режим: данные хранятся только в этом телефоне. Подключи таблицу по инструкции, и всё будет сохраняться в Google Таблицу.</div>' : '') + html + '<div class="sync" id="sync"></div>';
+  setSync(); tick();
+}
+function tick() {
+  const r = running();
+  const el = $('clock'); if (el && r) el.textContent = clock(Date.now() - r.start);
+  const tt = $('today-total'); if (tt) { const d = TODAY(), t = totals(dayStart(d), dayStart(shift(d, 1))); tt.textContent = dur(awakeSum(t)); }
+  document.querySelectorAll('[data-live]').forEach(x => { const id = x.dataset.live, t = totals(dayStart(TODAY()), Date.now() + 1); x.textContent = t[id] ? durS(t[id]) : ''; });
+}
+setInterval(tick, 1000);
+setInterval(() => { if (view === 'now' && $('sheet').hidden) render(); }, 60000);
+
+function timeline(date) {
+  const a = dayStart(date), b = dayStart(shift(date, 1)), span = b - a;
+  const bars = entries.filter(e => e.start < b && endOf(e) > a).map(e => {
+    const s = Math.max(e.start, a), f = Math.min(endOf(e), b), c = catById(e.cat);
+    return `<i style="left:${(s - a) / span * 100}%;width:${Math.max(.4, (f - s) / span * 100)}%;background:${c.color}"></i>`;
+  }).join('');
+  const now = Date.now(), nl = now > a && now < b ? `<div class="nowline" style="left:${(now - a) / span * 100}%"></div>` : '';
+  return `<div class="tl">${bars}${nl}</div><div class="tlh"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
+}
+
+function entryRow(e) {
+  const c = catById(e.cat);
+  const live = !e.end;
+  return `<div class="ent" onclick="editEntry('${e.id}')">
+    <div class="em" style="background:${tint(c.color, .16)}">${c.emoji}</div>
+    <div class="mid"><div>${esc(c.name)}${e.note ? ` <span class="sub">· ${esc(e.note)}</span>` : ''}</div>
+    <div class="sub">${hm(e.start)} – ${live ? 'сейчас' : hm(e.end)}${!live && iso(new Date(e.end)) !== iso(new Date(e.start)) ? ' (след. день)' : ''}</div></div>
+    <div class="dur">${live ? '⏱ ' : ''}${durS(minsOf(e))}</div></div>`;
+}
+// записи дня (те, что начались в этот день) + пропуски между ними от 15 минут
+function dayList(date) {
+  const a = dayStart(date), b = dayStart(shift(date, 1));
+  const L = entries.filter(e => e.start < b && endOf(e) > a).sort((x, y) => y.start - x.start);
+  let out = '';
+  L.forEach((e, i) => {
+    out += entryRow(e);
+    const older = L[i + 1];
+    if (older && older.end && e.start - older.end >= 15 * MIN) out += gapBtn(older.end, e.start);
+  });
+  return out;
+}
+function gapBtn(s, f) { return `<button class="gap" onclick="addEntry(${s}, ${f})"><span>Пропуск ${hm(s)} – ${hm(f)} · ${dur((f - s) / MIN)}</span><span>＋ заполнить</span></button>`; }
+
+function renderNow() {
+  const r = running(), d = TODAY();
+  const tday = totals(dayStart(d), dayStart(shift(d, 1)));
+  let top;
+  if (r) {
+    const c = catById(r.cat), long = (Date.now() - r.start) / HOUR >= (S.longWarn || 4) && !isSleep(c);
+    top = `<div class="card now">
+      <div class="top"><div class="em" style="background:${tint(c.color, .16)}">${c.emoji}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}</div><div class="sub">с ${hm(r.start)}${r.note ? ' · ' + esc(r.note) : ''}</div></div></div>
+      <div class="clock" id="clock">${clock(Date.now() - r.start)}</div>
+      ${long ? `<div class="warnbox">Таймер идёт больше ${plural(S.longWarn || 4, 'часа', 'часов', 'часов')}. Если забыл выключить, нажми «Изменить» и поправь конец.</div>` : ''}
+      <div class="acts"><button onclick="shiftStart(5)">⏪ Начал на 5 мин раньше</button><button onclick="noteRunning()">✏️ Заметка</button><button onclick="editEntry('${r.id}')">🕘 Изменить</button></div>
+      <button class="btn stop" onclick="stopRunning()">■ Стоп</button></div>`;
+  } else {
+    const last = entries.filter(e => e.end).sort((a, b) => b.end - a.end)[0];
+    top = `<div class="card idle"><div style="font-size:17px;font-weight:600">Чем ты сейчас занят?</div>
+      <div class="clock">${last ? `Последнее: ${catById(last.cat).emoji} ${esc(catById(last.cat).name)}, закончил в ${hm(last.end)}` : 'Нажми на занятие, и пойдёт таймер'}</div></div>`;
+  }
+  const cats = activeCats().map(c => `<button class="cat${r && r.cat === c.id ? ' on' : ''}" style="--c:${c.color}" onclick="startCat('${c.id}')">
+      <span class="dot" style="background:${KINDS[c.kind].color}"></span><span class="e">${c.emoji}</span><span>${esc(c.name)}</span><span class="t" data-live="${c.id}">${tday[c.id] ? durS(tday[c.id]) : ''}</span></button>`).join('');
+  const list = dayList(d);
+  return `<div class="head"><b>Моё время</b><span class="sub">${WD_SHORT[wd(d)]}, ${human(d)}</span></div>
+    ${top}
+    <div class="card"><h2>${r ? 'Переключиться на' : 'Начать'}</h2><div class="cats">${cats}</div>
+      <div class="legend" style="margin-top:10px;justify-content:center">${['good', 'need', 'waste'].map(z => `<span style="--c:${KINDS[z].color}">${KINDS[z].name}</span>`).join('')}</div></div>
+    <div class="card"><h2>Сегодня <span style="text-transform:none" id="today-total">${dur(awakeSum(tday))}</span></h2>
+      ${timeline(d)}
+      <div style="margin-top:8px">${list || '<div class="empty">Пока ничего не записано</div>'}</div>
+      <button class="btn ghost2" onclick="addEntry()">＋ Добавить вручную (если забыл включить)</button></div>`;
+}
+
+function renderLog() {
+  const days = [];
+  for (let i = 0; i < logDays; i++) days.push(shift(TODAY(), -i));
+  const html = days.map(d => {
+    const L = dayList(d); if (!L) return '';
+    const t = totals(dayStart(d), dayStart(shift(d, 1)));
+    return `<div class="dayh"><span>${dayTitle(d)}</span><span class="sub">${dur(awakeSum(t))} без сна</span></div>${timeline(d)}<div style="margin-top:4px">${L}</div>`;
+  }).join('');
+  const older = entries.some(e => e.start < dayStart(shift(TODAY(), -logDays + 1)));
+  return `<div class="head"><b>Записи</b><button class="link" onclick="addEntry()">＋ Добавить</button></div>
+    <div class="card">${html || '<div class="empty">Записей пока нет</div>'}
+    ${older ? `<button class="btn ghost2" onclick="logDays+=14;render()">Показать ещё 2 недели</button>` : ''}</div>`;
+}
+
+// ---------- Статистика ----------
+function periodOf(mode, anchor) {
+  if (mode === 'day') return { a: anchor, b: shift(anchor, 1), title: dayTitle(anchor) };
+  if (mode === 'week') { const a = weekStart(anchor), b = shift(a, 7); return { a, b, title: `${human(a)} – ${human(shift(b, -1))}` }; }
+  const a = monthStart(anchor), d = parse(a); d.setMonth(d.getMonth() + 1); const b = iso(d);
+  return { a, b, title: MON_NOM[parse(a).getMonth()] + ' ' + parse(a).getFullYear() };
+}
+function prevAnchor(mode, anchor, dir) {
+  if (mode === 'day') return shift(anchor, dir);
+  if (mode === 'week') return shift(anchor, 7 * dir);
+  const d = parse(monthStart(anchor)); d.setMonth(d.getMonth() + dir); return iso(d);
+}
+const deltaHtml = (cur, prev, goodIsUp = true) => {
+  if (!prev) return '<div class="d flat">&nbsp;</div>';
+  const p = Math.round((cur - prev) / prev * 100);
+  if (Math.abs(p) < 3) return '<div class="d flat">как раньше</div>';
+  const up = p > 0, cls = up === goodIsUp ? 'up' : 'down';
+  return `<div class="d ${cls}">${up ? '▲' : '▼'} ${Math.abs(p)}%</div>`;
+};
+
+function renderStats() {
+  const { mode, anchor } = stat;
+  const P = periodOf(mode, anchor), a = dayStart(P.a), b = dayStart(P.b), bEff = Math.min(b, Date.now());
+  const Pp = periodOf(mode, prevAnchor(mode, anchor, -1)), pa = dayStart(Pp.a);
+  // для честного сравнения текущего (незаконченного) периода берём такую же по длине часть прошлого
+  const pb = Math.min(dayStart(Pp.b), pa + (bEff - a));
+  const t = totals(a, b), tp = totals(pa, pb);
+  const k = byKind(t), kp = byKind(tp);
+  const aw = awakeSum(t), awp = awakeSum(tp);
+  const nDays = Math.max(1, Math.ceil((bEff - a) / DAY));
+  const canNext = b <= Date.now();
+
+  const seg = `<div class="seg">${[['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц']].map(([m, n]) => `<button class="${mode === m ? 'on' : ''}" onclick="stat.mode='${m}';render()">${n}</button>`).join('')}</div>
+    <div class="per"><button onclick="stat.anchor=prevAnchor(stat.mode,stat.anchor,-1);render()">‹</button><b>${P.title}</b><button ${canNext ? '' : 'disabled'} onclick="stat.anchor=prevAnchor(stat.mode,stat.anchor,1);render()">›</button></div>`;
+
+  if (!sum(t)) return `<div class="head"><b>Статистика</b></div><div class="card">${seg}<div class="empty" style="padding-top:24px">За этот период записей нет</div></div>`;
+
+  const pct = (x) => aw ? Math.round(x / aw * 100) : 0;
+  const kpis = `<div class="kpis">
+    <div class="kpi"><div class="v" style="color:var(--good)">${hrs(k.good)}</div><div class="l">полезное · ${pct(k.good)}%</div>${deltaHtml(k.good, kp.good, true)}</div>
+    <div class="kpi"><div class="v">${hrs(k.need)}</div><div class="l">нужное · ${pct(k.need)}%</div>${deltaHtml(k.need, kp.need, false)}</div>
+    <div class="kpi"><div class="v" style="color:var(--waste)">${hrs(k.waste)}</div><div class="l">потери · ${pct(k.waste)}%</div>${deltaHtml(k.waste, kp.waste, false)}</div></div>
+    <div class="stack" style="margin-top:12px">${['good', 'need', 'waste'].map(x => k[x] ? `<i style="width:${k[x] / aw * 100}%;background:${KINDS[x].color}"></i>` : '').join('')}</div>
+    <div class="sub">Записано ${dur(aw)} без сна${mode !== 'day' ? `, в среднем ${dur(aw / nDays)} в день` : ''}. Сравнение с прошлым ${mode === 'day' ? 'днём' : mode === 'week' ? 'такими же днями прошлой недели' : 'месяцем за те же дни'}.</div>`;
+
+  // по дням (неделя/месяц) или полоса дня
+  let chart = '';
+  if (mode === 'day') chart = `<div class="card"><h2>Как прошёл день</h2>${timeline(P.a)}</div>`;
+  else {
+    const days = []; for (let d = P.a; d < P.b; d = shift(d, 1)) days.push(d);
+    const per = days.map(d => byKind(totals(dayStart(d), dayStart(shift(d, 1)))));
+    const mx = Math.max(60, ...per.map(sum));
+    const cols = per.map((x, i) => `<div class="col${days[i] === TODAY() ? ' today' : ''}" onclick="stat.mode='day';stat.anchor='${days[i]}';render()">${['good', 'need', 'waste'].map(z => x[z] ? `<i style="height:${x[z] / mx * 100}%;background:${KINDS[z].color}"></i>` : '').join('')}</div>`).join('');
+    const labels = days.map((d, i) => `<span>${mode === 'week' ? WD_SHORT[wd(d)] : (i % 5 === 0 || i === days.length - 1 ? parse(d).getDate() : '')}</span>`).join('');
+    chart = `<div class="card"><h2>По дням <span style="text-transform:none;font-weight:500">нажми на день</span></h2><div class="bars">${cols}</div><div class="barl">${labels}</div>
+      <div class="legend" style="margin-top:8px">${['good', 'need', 'waste'].map(z => `<span style="--c:${KINDS[z].color}">${KINDS[z].name}</span>`).join('')}</div></div>`;
+  }
+
+  // по занятиям
+  const ids = Object.keys(t).sort((x, y) => t[y] - t[x]), mxc = t[ids[0]];
+  const cats = ids.map(id => {
+    const c = catById(id), p = tp[id] || 0, ch = p ? Math.round((t[id] - p) / p * 100) : null;
+    const chs = ch == null ? '' : Math.abs(ch) < 3 ? '' : ` <span class="${(ch > 0) === (c.kind === 'good') ? 'up' : c.kind === 'need' ? 'flat' : 'down'}" style="font-size:12px">${ch > 0 ? '▲' : '▼'}${Math.abs(ch)}%</span>`;
+    return `<button class="catrow" onclick="catDetail('${id}')"><span class="em">${c.emoji}</span><div class="mid"><div class="ln"><span>${esc(c.name)}${chs}</span><b>${dur(t[id])}</b></div>
+      <div class="bar"><i style="width:${t[id] / mxc * 100}%;background:${c.color}"></i></div></div></button>`;
+  }).join('');
+
+  const goals = goalsHtml(mode, P, nDays);
+  const ins = insights(a, bEff, t, tp, k, kp, nDays, mode);
+  const hours = mode === 'day' ? '' : hoursHtml(a, bEff);
+
+  return `<div class="head"><b>Статистика</b></div>
+    <div class="card">${seg}</div>
+    <div class="card">${kpis}</div>
+    ${ins ? `<div class="card"><h2>Что видно и что улучшить</h2>${ins}</div>` : ''}
+    ${goals}
+    ${chart}
+    <div class="card"><h2>По занятиям <span style="text-transform:none;font-weight:500">▲▼ к прошлому периоду</span></h2>${cats}</div>
+    ${hours}`;
+}
+
+// цели: минимум (сделать не меньше) и лимит (не больше) в день или в неделю
+function goalsHtml(mode, P, nDays) {
+  const G = S.cats.filter(c => c.goal && c.goal.h > 0);
+  if (!G.length) return `<div class="card"><h2>Цели</h2><div class="sub">Поставь цели на занятия: например «Учёба не меньше 10 ч в неделю» или «Соцсети не больше 1 ч в день». Это во вкладке «Занятия».</div></div>`;
+  const rows = G.map(c => {
+    const g = c.goal;
+    let a, b, label;
+    if (g.per === 'week') { const ws = mode === 'week' ? P.a : weekStart(mode === 'day' ? P.a : TODAY()); a = dayStart(ws); b = dayStart(shift(ws, 7)); label = 'за неделю'; }
+    else { const dd = mode === 'day' ? P.a : TODAY(); a = dayStart(dd); b = dayStart(shift(dd, 1)); label = mode === 'day' ? 'за день' : 'сегодня'; }
+    const m = clip1(c.id, a, b), target = g.h * 60, ratio = m / target;
+    const isMax = g.type === 'max';
+    const col = isMax ? (ratio > 1 ? 'var(--danger)' : ratio > .8 ? '#e09b1a' : 'var(--good)') : (ratio >= 1 ? 'var(--good)' : c.color);
+    const txt = isMax ? (ratio > 1 ? `перебор на ${dur(m - target)}` : `осталось ${dur(target - m)}`) : (ratio >= 1 ? 'выполнено ✅' : `ещё ${dur(target - m)}`);
+    // для дневных целей в режиме недели/месяца — сколько дней выполнено
+    let days = '';
+    if (g.per === 'day' && mode !== 'day') {
+      let ok = 0, n = 0;
+      for (let d = P.a; d < P.b && dayStart(d) <= Date.now(); d = shift(d, 1)) { n++; const x = clip1(c.id, dayStart(d), dayStart(shift(d, 1))); if (isMax ? x <= target : x >= target) ok++; }
+      days = `<div class="sub" style="margin-top:3px">В этом периоде цель выполнена ${ok} из ${plural(n, 'дня', 'дней', 'дней')}</div>`;
+    }
+    return `<div class="goal"><div class="ln"><span>${c.emoji} ${esc(c.name)} · ${isMax ? 'не больше' : 'не меньше'} ${g.h} ч ${g.per === 'week' ? 'в неделю' : 'в день'}</span></div>
+      <div class="bar"><i style="width:${Math.min(100, ratio * 100)}%;background:${col}"></i></div>
+      <div class="ln sub" style="margin-top:3px"><span>${label}: ${dur(m)}</span><span>${txt}</span></div>${days}</div>`;
+  }).join('');
+  return `<div class="card"><h2>Цели</h2>${rows}</div>`;
+}
+const clip1 = (catId, a, b) => entries.reduce((s, e) => s + (e.cat === catId && e.start < b && endOf(e) > a ? clip(e, a, b) : 0), 0);
+
+// когда ты делаешь полезное: минуты полезного по часам суток
+function goodByHour(a, b) {
+  const h = new Array(24).fill(0);
+  entries.forEach(e => {
+    if (catById(e.cat).kind !== 'good' || e.start >= b || endOf(e) <= a) return;
+    let s = Math.max(e.start, a); const f = Math.min(endOf(e), b);
+    while (s < f) { const d = new Date(s), next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime(); h[d.getHours()] += (Math.min(next, f) - s) / MIN; s = next; }
+  });
+  return h;
+}
+function hoursHtml(a, b) {
+  const h = goodByHour(a, b), mx = Math.max(...h);
+  if (!mx) return '';
+  return `<div class="card"><h2>Когда ты делаешь полезное</h2><div class="hours">${h.map(x => `<i style="height:${x / mx * 100}%"></i>`).join('')}</div>
+    <div class="tlh"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div></div>`;
+}
+
+// подсказки для оптимизации времени
+function insights(a, b, t, tp, k, kp, nDays, mode) {
+  const out = [];
+  const add = (ic, txt) => out.push(`<div class="ins"><span class="ic">${ic}</span><span>${txt}</span></div>`);
+  const aw = awakeSum(t);
+  const inP = entries.filter(e => e.start < b && endOf(e) > a);
+
+  // 1. главные потери и во что они складываются за год
+  const waste = Object.keys(t).filter(id => catById(id).kind === 'waste').sort((x, y) => t[y] - t[x]);
+  if (waste.length && t[waste[0]] >= 20) {
+    const c = catById(waste[0]), perDay = t[waste[0]] / nDays;
+    add('⏳', `Больше всего времени уходит в «${esc(c.name)}»: ${dur(t[waste[0]])}${mode !== 'day' ? `, это ${dur(perDay)} в день` : ''}. В таком темпе за год набежит ${plural(Math.round(perDay * 365 / 60 / 16), 'полный день', 'полных дня', 'полных дней')} бодрствования. Срезать хотя бы половину = +${dur(perDay / 2)} в день.`);
+  }
+  // 2. потери растут или падают
+  if (kp.waste > 30 && Math.abs(k.waste - kp.waste) / kp.waste > .15) {
+    add(k.waste > kp.waste ? '📈' : '👏', k.waste > kp.waste ? `Потерь стало больше на ${dur(k.waste - kp.waste)}, чем за то же время прошлого периода.` : `Потерь меньше на ${dur(kp.waste - k.waste)}, чем в прошлом периоде. Так держать.`);
+  }
+  // 3. полезное
+  if (kp.good > 30 && Math.abs(k.good - kp.good) / kp.good > .15) add(k.good > kp.good ? '🚀' : '⚠️', k.good > kp.good ? `Полезного больше на ${dur(k.good - kp.good)}, чем в прошлом периоде.` : `Полезного меньше на ${dur(kp.good - k.good)}, чем в прошлом периоде.`);
+
+  // 4. фокус: длина полезных отрезков и дробление
+  const goodE = inP.filter(e => catById(e.cat).kind === 'good').map(e => clip(e, a, b)).filter(m => m >= 3);
+  if (goodE.length >= 3) {
+    const avg = goodE.reduce((x, y) => x + y, 0) / goodE.length, longest = Math.max(...goodE);
+    if (avg < 40) add('🧩', `Полезные занятия идут кусками в среднем по ${dur(avg)}. Попробуй ставить блоки по 60–90 минут без переключений: в них успевается больше, чем в трёх кусках по 30.`);
+    else add('🎯', `Средний блок полезного ${dur(avg)}, самый длинный ${dur(longest)}. Хороший фокус.`);
+  }
+  const switches = inP.length / nDays;
+  if (mode !== 'month' && switches >= 18) add('🔀', `В среднем ${Math.round(switches)} переключений в день. Частые переключения съедают внимание: попробуй группировать мелкие дела в один блок.`);
+
+  // 5. лучшее время для полезного
+  const h = goodByHour(a, b), totalGood = h.reduce((x, y) => x + y, 0);
+  if (totalGood >= 120 && mode !== 'day') {
+    let best = 0, bh = 0; for (let i = 0; i < 22; i++) { const s = h[i] + h[i + 1] + h[i + 2]; if (s > best) { best = s; bh = i; } }
+    add('⏰', `Чаще всего ты занят полезным с ${bh}:00 до ${bh + 3}:00. Защищай эти часы от встреч и телефона, а рутину ставь на другое время.`);
+  }
+  // 6. когда случаются потери
+  const wasteE = inP.filter(e => catById(e.cat).kind === 'waste');
+  if (wasteE.length >= 4 && mode !== 'day') {
+    const wh = new Array(24).fill(0);
+    wasteE.forEach(e => { wh[new Date(e.start).getHours()] += clip(e, a, b); });
+    let best = 0, bh = 0; for (let i = 0; i < 22; i++) { const s = wh[i] + wh[i + 1]; if (s > best) { best = s; bh = i; } }
+    add('🌙', `Потери чаще всего начинаются около ${bh}:00–${bh + 2}:00. Это хорошее место для правила вроде «в это время телефон в другой комнате».`);
+  }
+  // 7. лучший и худший день недели (на месяце)
+  if (mode === 'month') {
+    const W = new Array(8).fill(0), N = new Array(8).fill(0);
+    for (let d = iso(new Date(a)); dayStart(d) < b; d = shift(d, 1)) { const x = byKind(totals(dayStart(d), dayStart(shift(d, 1)))); if (sum(x)) { W[wd(d)] += x.good; N[wd(d)]++; } }
+    const av = W.map((x, i) => N[i] ? x / N[i] : -1);
+    const bi = av.indexOf(Math.max(...av));
+    if (bi > 0 && av[bi] > 0) add('📅', `Самый продуктивный день недели: ${WD_SHORT[bi]}, в среднем ${dur(av[bi])} полезного.`);
+  }
+  // 8. сон
+  const sleepIds = S.cats.filter(isSleep).map(c => c.id);
+  const sl = sleepIds.reduce((s, id) => s + (t[id] || 0), 0);
+  if (sl && mode !== 'day') {
+    const nights = new Set(inP.filter(e => sleepIds.includes(e.cat)).map(e => iso(new Date(endOf(e))))).size || 1;
+    const avg = sl / nights;
+    add('😴', `Сон в среднем ${dur(avg)} за ночь${avg < 420 ? '. Это меньше 7 часов: недосып сильнее всего бьёт по фокусу и силе на тренировках' : ''}.`);
+  }
+  // 9. незаписанное время (только по законченным дням)
+  if (mode !== 'day') {
+    const endFull = Math.min(b, dayStart(TODAY())), full = Math.round((endFull - a) / DAY);
+    if (full >= 1) {
+      const tf = totals(a, endFull), awf = awakeSum(tf), expected = full * (S.awake || 16) * 60, miss = expected - awf;
+      if (miss > expected * .2) add('❔', `Не записано примерно ${dur(miss / full)} в день из ${S.awake || 16} часов бодрствования. Чем полнее записи, тем точнее советы: включай таймер сразу или заполняй пропуски на вкладке «Сейчас».`);
+    }
+  }
+  return out.join('');
+}
+
+function catDetail(id) {
+  const c = catById(id), P = periodOf(stat.mode, stat.anchor), a = dayStart(P.a), b = Math.min(dayStart(P.b), Date.now());
+  const L = entries.filter(e => e.cat === id && e.start < b && endOf(e) > a).sort((x, y) => y.start - x.start);
+  const total = L.reduce((s, e) => s + clip(e, a, b), 0);
+  const notes = {}; L.forEach(e => { if (e.note) notes[e.note] = (notes[e.note] || 0) + clip(e, a, b); });
+  const nk = Object.keys(notes).sort((x, y) => notes[y] - notes[x]).slice(0, 6);
+  const avg = L.length ? total / L.length : 0;
+  openSheet(`<div class="sheet-head"><b>${c.emoji} ${esc(c.name)}</b><button class="x" onclick="closeSheet()">✕</button></div>
+    <div class="sub">${P.title}</div>
+    <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="v">${hrs(total)}</div><div class="l">всего</div></div>
+    <div class="kpi"><div class="v">${L.length}</div><div class="l">${plural(L.length, 'раз', 'раза', 'раз').replace(/^\d+ /, '')}</div></div>
+    <div class="kpi"><div class="v">${durS(avg)}</div><div class="l">в среднем за раз</div></div></div>
+    ${nk.length ? `<h2 style="margin-top:14px">По заметкам</h2>${nk.map(n => `<div class="ln" style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(n)}</span><b>${dur(notes[n])}</b></div>`).join('')}` : ''}
+    <h2 style="margin-top:14px">Записи</h2>${L.slice(0, 40).map(e => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bg2)"><span>${dayTitle(e.date)}, ${hm(e.start)}${e.note ? ' · ' + esc(e.note) : ''}</span><b>${durS(clip(e, a, b))}</b></div>`).join('')}`);
+}
+
+// ---------- Редактирование записей ----------
+let draft = null;
+const toLocalInput = (ms) => { const d = new Date(ms); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fromLocalInput = (s) => s ? new Date(s).getTime() : 0;
+function addEntry(s, f) {
+  const now = Date.now();
+  draft = { id: uid(), cat: (running() || {}).cat || activeCats()[0].id, start: s || now - HOUR, end: f || now, note: '', _new: true };
+  entrySheet();
+}
+function editEntry(id) { const e = entries.find(x => x.id === id); if (!e) return; draft = { ...e }; entrySheet(); }
+function entrySheet() {
+  const e = draft, live = !e.end && !e._new;
+  openSheet(`<div class="sheet-head"><b>${e._new ? 'Новая запись' : 'Запись'}</b><button class="x" onclick="closeSheet()">✕</button></div>
+    <label class="f">Занятие</label><div class="chips">${activeCats().concat(S.cats.filter(c => c.archived && c.id === e.cat)).map(c => `<button class="chip${c.id === e.cat ? ' on' : ''}" onclick="draft.cat='${c.id}';entrySheet()">${c.emoji} ${esc(c.name)}</button>`).join('')}</div>
+    <div class="row2"><div><label class="f">Начало</label><input type="datetime-local" id="e-start" value="${toLocalInput(e.start)}"></div>
+    <div><label class="f">Конец</label>${live ? '<input disabled value="идёт сейчас">' : `<input type="datetime-local" id="e-end" value="${toLocalInput(e.end)}">`}</div></div>
+    <label class="f">Заметка (что именно делал)</label><input id="e-note" maxlength="120" value="${esc(e.note || '')}" placeholder="например: отчёт, английский, Instagram">
+    <button class="btn" onclick="saveDraft()">Сохранить</button>
+    ${live ? `<button class="btn ghost2" onclick="saveDraft(true)">■ Сохранить и остановить</button>` : ''}
+    ${e._new ? '' : `<button class="btn ghost" onclick="delEntry('${e.id}')">Удалить</button>`}`);
+}
+function saveDraft(stop) {
+  const e = draft, live = !e.end && !e._new;
+  e.start = fromLocalInput($('e-start').value);
+  if (!live) e.end = fromLocalInput($('e-end').value);
+  if (stop) e.end = Date.now();
+  e.note = $('e-note').value.trim();
+  if (!e.start || (e.end && e.end <= e.start)) { toast('Конец должен быть позже начала'); return; }
+  if (e.start > Date.now()) { toast('Начало в будущем'); return; }
+  if (e.end && e.end - e.start > 24 * HOUR) { toast('Запись длиннее суток — проверь даты'); return; }
+  delete e._new;
+  saveEntry(e); closeSheet(); render(); toast('Сохранено');
+}
+function delEntry(id) { enqueue({ op: 'remove', id }); closeSheet(); render(); toast('Удалено'); }
+function noteRunning() {
+  const r = running(); if (!r) return;
+  openSheet(`<div class="sheet-head"><b>Что именно делаешь?</b><button class="x" onclick="closeSheet()">✕</button></div>
+    <input id="n-note" maxlength="120" value="${esc(r.note || '')}" placeholder="например: отчёт для клиента">
+    ${recentNotes(r.cat)}
+    <button class="btn" onclick="const r=running();r.note=$('n-note').value.trim();saveEntry(r);closeSheet();render()">Сохранить</button>`);
+  setTimeout(() => $('n-note') && $('n-note').focus(), 50);
+}
+function recentNotes(cat) {
+  const n = [...new Set(entries.filter(e => e.cat === cat && e.note).sort((a, b) => b.start - a.start).map(e => e.note))].slice(0, 8);
+  return n.length ? `<div class="chips" style="margin-top:8px">${n.map(x => `<button class="chip" onclick="$('n-note').value=this.textContent">${esc(x)}</button>`).join('')}</div>` : '';
+}
+
+// ---------- Занятия и цели ----------
+function renderCfg() {
+  const rows = (kind) => S.cats.filter(c => c.kind === kind && !c.archived).map(c => `<button class="set" onclick="editCat('${c.id}')">
+      <div class="em" style="background:${tint(c.color, .16)}">${c.emoji}</div>
+      <div class="mid"><div>${esc(c.name)}</div><div class="sub">${c.goal && c.goal.h ? `🎯 ${c.goal.type === 'max' ? 'не больше' : 'не меньше'} ${c.goal.h} ч ${c.goal.per === 'week' ? 'в неделю' : 'в день'}` : 'без цели'}</div></div>
+      <span class="sub">›</span></button>`).join('');
+  const arch = S.cats.filter(c => c.archived);
+  return `<div class="head"><b>Занятия и цели</b><button class="link" onclick="editCat()">＋ Новое</button></div>
+    ${['good', 'need', 'waste'].map(k => `<div class="card"><h2><span><span class="kind" style="background:${KINDS[k].color}">${KINDS[k].name}</span></span><span style="text-transform:none;font-weight:500">${{ good: 'растит тебя или дело', need: 'без этого никак', waste: 'хочется меньше' }[k]}</span></h2>${rows(k) || '<div class="empty">Пусто</div>'}</div>`).join('')}
+    ${arch.length ? `<div class="card"><h2>Скрытые</h2>${arch.map(c => `<button class="set" onclick="editCat('${c.id}')"><div class="em">${c.emoji}</div><div class="mid">${esc(c.name)}</div><span class="sub">›</span></button>`).join('')}</div>` : ''}
+    <div class="card"><h2>Настройки</h2>
+      <label class="f">Сколько часов в день ты не спишь (для подсчёта незаписанного)</label><input type="number" min="8" max="24" value="${S.awake || 16}" onchange="S.awake=Math.max(8,Math.min(24,+this.value||16));saveSettings()">
+      <label class="f">Предупреждать, если таймер идёт дольше, часов</label><input type="number" min="1" max="24" value="${S.longWarn || 4}" onchange="S.longWarn=Math.max(1,+this.value||4);saveSettings()">
+      <div class="sub" style="margin-top:12px">Запись идёт в Google Таблицу «Моё время»: лист «Записи» с каждой записью и лист «Сводка» с часами по занятиям за каждый день.</div></div>`;
+}
+const saveSettings = () => enqueue({ op: 'settings' });
+let cdraft = null;
+function editCat(id) {
+  const c = id ? S.cats.find(x => x.id === id) : null;
+  cdraft = c ? clone(c) : { id: 'c' + uid(), name: '', emoji: '⭐', color: PALETTE[S.cats.length % PALETTE.length], kind: 'good', _new: true };
+  if (!cdraft.goal) cdraft.goal = { type: cdraft.kind === 'waste' ? 'max' : 'min', h: 0, per: 'day' };
+  catSheet();
+}
+function catSheet() {
+  const c = cdraft, g = c.goal;
+  const ch = (val, cur, set, label) => `<button class="chip${val === cur ? ' on' : ''}" onclick="${set}='${val}';keepCat();catSheet()">${label}</button>`;
+  openSheet(`<div class="sheet-head"><b>${c._new ? 'Новое занятие' : 'Занятие'}</b><button class="x" onclick="closeSheet()">✕</button></div>
+    <div style="display:grid;grid-template-columns:70px 1fr;gap:8px"><div><label class="f">Значок</label><input id="c-emoji" value="${esc(c.emoji)}" maxlength="4" style="text-align:center;font-size:22px;padding:8px"></div>
+    <div><label class="f">Название</label><input id="c-name" value="${esc(c.name)}" maxlength="40" placeholder="например: Английский"></div></div>
+    <label class="f">Тип</label><div class="chips">${['good', 'need', 'waste'].map(k => ch(k, c.kind, 'cdraft.kind', KINDS[k].name)).join('')}</div>
+    <label class="f">Цвет</label><div class="colors">${PALETTE.concat(['#3d4a63']).map(p => `<button class="${p === c.color ? 'on' : ''}" style="background:${p}" onclick="cdraft.color='${p}';keepCat();catSheet()"></button>`).join('')}</div>
+    <label class="f">Цель (0 = без цели)</label>
+    <div class="chips">${ch('min', g.type, 'cdraft.goal.type', 'Не меньше')}${ch('max', g.type, 'cdraft.goal.type', 'Не больше')}</div>
+    <div class="row2" style="margin-top:8px"><input type="number" id="c-h" min="0" max="168" step="0.5" value="${g.h || 0}"><div class="chips">${ch('day', g.per, 'cdraft.goal.per', 'ч в день')}${ch('week', g.per, 'cdraft.goal.per', 'ч в неделю')}</div></div>
+    <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c-sleep" style="width:auto" ${isSleep(c) ? 'checked' : ''}> Это сон (не считается в бодрствовании)</label>
+    <button class="btn" onclick="saveCat()">Сохранить</button>
+    ${c._new ? '' : `<button class="btn ghost2" onclick="archCat()">${c.archived ? 'Вернуть в список' : 'Скрыть (записи останутся)'}</button>`}`);
+}
+function keepCat() { const c = cdraft; if (!$('c-name')) return; c.name = $('c-name').value; c.emoji = $('c-emoji').value; c.goal.h = +$('c-h').value || 0; c.sleep = $('c-sleep').checked; }
+function saveCat() {
+  keepCat(); const c = cdraft;
+  c.name = c.name.trim(); c.emoji = c.emoji.trim() || '⭐';
+  if (!c.name) { toast('Напиши название'); return; }
+  c.goal.h = Math.max(0, Math.min(168, Math.round(c.goal.h * 2) / 2));
+  delete c._new;
+  const i = S.cats.findIndex(x => x.id === c.id);
+  if (i >= 0) S.cats[i] = c; else S.cats.push(c);
+  saveSettings(); closeSheet(); render(); toast('Сохранено');
+}
+function archCat() { keepCat(); cdraft.archived = !cdraft.archived; saveCat(); }
+
+// ---------- Общее ----------
+function openSheet(html) { $('sheet-body').innerHTML = html; $('sheet').hidden = false; }
+function closeSheet() { $('sheet').hidden = true; $('sheet-body').innerHTML = ''; }
+$('sheet').addEventListener('click', (ev) => { if (ev.target.id === 'sheet') closeSheet(); });
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { view = b.dataset.v; closeSheet(); render(); window.scrollTo(0, 0); });
+
+// ---------- Демо-данные (только для просмотра: ?demo в адресе без подключённой таблицы) ----------
+function demoSeed() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const out = []; const T = TODAY();
+  const plan = (d) => {
+    const w = wd(d), off = w === 2 || w === 7;
+    const L = [['sleep', 0, 8 + rnd()], ['food', 0, .5], ['phone', 0, .3 + rnd() * .6]];
+    if (off) L.push(['people', 0, 2 + rnd() * 2], ['sport', 0, 1.3], ['video', 0, 1 + rnd() * 1.5], ['home', 0, 1], ['food', 0, .7], ['read', 0, .5 + rnd()], ['phone', 0, .5 + rnd()]);
+    else L.push(['road', 0, .5], ['work', 0, 2 + rnd()], ['phone', 0, .2 + rnd() * .4], ['work', 0, 1.5 + rnd()], ['food', 0, .6], ['study', 0, .8 + rnd() * 1.2], ['work', 0, 1 + rnd()], ['road', 0, .5],
+      ...(w % 2 ? [['sport', 0, 1.3]] : [['project', 0, 1 + rnd()]]), ['food', 0, .6], ['video', 0, .5 + rnd()], ['phone', 0, .5 + rnd() * 1.2]);
+    return L;
+  };
+  for (let i = 20; i >= 0; i--) {
+    const d = shift(T, -i);
+    let t = dayStart(d) - HOUR * 1.5; // ложится в 22:30 накануне
+    for (const [cat, , h] of plan(d)) {
+      const s = t, f = t + h * HOUR;
+      if (Math.abs(f - s) > 0) {
+        if (s > Date.now()) break;
+        const e = { id: 'd' + out.length, cat, start: Math.round(s / MIN) * MIN, end: Math.round(Math.min(f, Date.now()) / MIN) * MIN, note: '' };
+        if (f > Date.now()) e.end = 0;
+        e.date = iso(new Date(e.start)); e.name = catById(cat).name;
+        if (cat === 'study') e.note = ['английский', 'курс по Python', 'книга по маркетингу'][out.length % 3];
+        if (cat === 'work') e.note = ['уроки', 'подготовка', 'переписка'][out.length % 3];
+        out.push(e);
+        if (!e.end) break;
+      }
+      t = f + (rnd() < .25 ? rnd() * 0.5 * HOUR : 0);
+    }
+  }
+  const cats = clone(DEFAULT_CATS);
+  cats.find(c => c.id === 'study').goal = { type: 'min', h: 8, per: 'week' };
+  cats.find(c => c.id === 'phone').goal = { type: 'max', h: 1, per: 'day' };
+  cats.find(c => c.id === 'sport').goal = { type: 'min', h: 4, per: 'week' };
+  return { entries: out, settings: { ...clone(DEFAULT_SETTINGS), cats } };
+}
+
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
+}
+load();
+</script>
+</body>
+</html>
